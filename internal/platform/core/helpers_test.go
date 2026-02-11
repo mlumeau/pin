@@ -39,6 +39,12 @@ func TestIsSafeRedirect(t *testing.T) {
 	if IsSafeRedirect(req, "javascript:alert(1)") {
 		t.Fatalf("expected javascript URL to be unsafe")
 	}
+	if IsSafeRedirect(req, "//evil.example.com/path") {
+		t.Fatalf("expected scheme-relative URL to be unsafe")
+	}
+	if IsSafeRedirect(req, "/settings\r\nX-Test: injected") {
+		t.Fatalf("expected header-injection redirect to be unsafe")
+	}
 	if IsSafeRedirect(req, "") {
 		t.Fatalf("expected empty target to be unsafe")
 	}

@@ -38,10 +38,12 @@ func (h Handler) Download(w http.ResponseWriter, r *http.Request) {
 	// Normalize query params with safe defaults.
 	format := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format")))
 	scope := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("scope")))
-	if format == "" {
+	switch format {
+	case "json", "txt", "csv":
+	default:
 		format = "csv"
 	}
-	if scope == "" {
+	if scope != "all" {
 		scope = "page"
 	}
 
