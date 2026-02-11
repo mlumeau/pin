@@ -201,6 +201,7 @@
                                 <a href="/settings/admin/users/{{ .ID }}/edit">Edit</a>
                                 {{ if ne .Role "owner" }}
                                 <form method="post" action="/settings/admin/users/{{ .ID }}/delete" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ $.CSRFToken }}">
                                     <button type="submit" class="icon-button" aria-label="Delete user">
                                         <span class="icon icon-trash" aria-hidden="true"></span>
                                     </button>

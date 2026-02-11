@@ -89,6 +89,15 @@ func (h Handler) User(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		session, _ := h.deps.GetSession(r, "pin_session")
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Bad request", http.StatusBadRequest)
+			return
+		}
+		if !h.deps.ValidateCSRF(session, r.FormValue("csrf_token")) {
+			http.Error(w, "Invalid CSRF token", http.StatusBadRequest)
+			return
+		}
 		h.deps.AuditAttempt(r.Context(), current.ID, "user.delete", targetIdentity.Handle, map[string]string{"role": targetUser.Role})
 		if err := h.deps.DeleteUser(r.Context(), targetUser.ID); err != nil {
 			h.deps.AuditOutcome(r.Context(), current.ID, "user.delete", targetIdentity.Handle, err, map[string]string{"role": targetUser.Role})

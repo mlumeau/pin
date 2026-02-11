@@ -63,7 +63,17 @@ func TestDeleteUserRemovesAllUserData(t *testing.T) {
 
 func assertCount(t *testing.T, db *sql.DB, table string, expected int) {
 	t.Helper()
-	row := db.QueryRow("SELECT COUNT(*) FROM " + table)
+	query, ok := map[string]string{
+		"user":                "SELECT COUNT(*) FROM user",
+		"identity":            "SELECT COUNT(*) FROM identity",
+		"passkey":             "SELECT COUNT(*) FROM passkey",
+		"domain_verification": "SELECT COUNT(*) FROM domain_verification",
+		"profile_picture":     "SELECT COUNT(*) FROM profile_picture",
+	}[table]
+	if !ok {
+		t.Fatalf("unsupported table %q", table)
+	}
+	row := db.QueryRow(query)
 	var count int
 	if err := row.Scan(&count); err != nil {
 		t.Fatalf("count %s: %v", table, err)

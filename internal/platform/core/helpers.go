@@ -34,7 +34,11 @@ func BaseURL(r *http.Request) string {
 
 // IsSafeRedirect reports whether the redirect stays on the same host or is relative.
 func IsSafeRedirect(r *http.Request, target string) bool {
+	target = strings.TrimSpace(target)
 	if target == "" {
+		return false
+	}
+	if strings.ContainsAny(target, "\r\n") {
 		return false
 	}
 	u, err := url.Parse(target)
@@ -43,6 +47,9 @@ func IsSafeRedirect(r *http.Request, target string) bool {
 	}
 	if u.IsAbs() {
 		return u.Host == r.Host && (u.Scheme == "http" || u.Scheme == "https")
+	}
+	if strings.HasPrefix(target, "//") {
+		return false
 	}
 	return strings.HasPrefix(target, "/")
 }
