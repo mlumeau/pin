@@ -7,86 +7,278 @@
         return Array.from(root.querySelectorAll(selector));
     }
 
+    function getValue(input) {
+        return input ? (input.value || "").trim() : "";
+    }
+
+    function setText(el, value) {
+        if (!el) {
+            return;
+        }
+        el.textContent = value || "";
+    }
+
+    function initialsFrom(value) {
+        const trimmed = (value || "").trim();
+        if (!trimmed) {
+            return "?";
+        }
+        return trimmed.slice(0, 1).toUpperCase();
+    }
+
+    function clearSection(sectionEl) {
+        if (!sectionEl) {
+            return;
+        }
+        const heading = sectionEl.querySelector("h2");
+        Array.from(sectionEl.children).forEach((child) => {
+            if (child !== heading) {
+                child.remove();
+            }
+        });
+    }
+
+    function createQRButton(value, label) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "icon-button qr-toggle";
+        button.dataset.qrValue = value;
+        button.dataset.qrLabel = label;
+        button.setAttribute("aria-label", `Show QR code for ${label}`);
+
+        const icon = document.createElement("span");
+        icon.className = "icon icon-qr";
+        icon.setAttribute("aria-hidden", "true");
+        button.appendChild(icon);
+
+        return button;
+    }
+
+    function createCopyButton(targetID, ariaLabel) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "icon-button copy-button";
+        button.dataset.copyTarget = targetID;
+        button.dataset.copyFeedback = "Copied";
+        button.setAttribute("aria-label", ariaLabel);
+
+        const icon = document.createElement("span");
+        icon.className = "icon icon-copy";
+        icon.setAttribute("aria-hidden", "true");
+        button.appendChild(icon);
+
+        return button;
+    }
+
+    function refreshPreviewInteractions() {
+        if (typeof window.initSettingsCopy === "function") {
+            window.initSettingsCopy();
+        }
+        if (typeof window.initProfileQR === "function") {
+            window.initProfileQR();
+        }
+    }
+
+    const FIELD_IDS = {
+        handle: "#handle",
+        display_name: "#display_name",
+        bio: "#bio",
+        organization: "#organization",
+        job_title: "#job_title",
+        location: "#location",
+        pronouns: "#pronouns",
+        website: "#website",
+        email: "#email_contact",
+        phone: "#phone",
+        address: "#address",
+        birthdate: "#birthdate",
+        languages: "#languages",
+        timezone: "#timezone",
+        atproto_handle: "#atproto_handle",
+        atproto_did: "#atproto_did",
+    };
+
+    const VISIBILITY_INPUT_NAMES = {
+        display_name: "visibility_display_name",
+        bio: "visibility_bio",
+        organization: "visibility_organization",
+        job_title: "visibility_job_title",
+        birthdate: "visibility_birthdate",
+        location: "visibility_location",
+        languages: "visibility_languages",
+        timezone: "visibility_timezone",
+        pronouns: "visibility_pronouns",
+        email: "visibility_email",
+        phone: "visibility_phone",
+        address: "visibility_address",
+        website: "visibility_website",
+        atproto_handle: "visibility_atproto_handle",
+        atproto_did: "visibility_atproto_did",
+    };
+
+    const SECTION_FIELDS = {
+        basics: ["organization", "job_title", "birthdate", "location", "languages", "timezone"],
+        contact: ["email", "phone", "address", "website"],
+        atproto: ["atproto_handle", "atproto_did"],
+    };
+
+    const KEY_SPECS = [
+        { id: "#key_pgp", visibility: "visibility_key_pgp", label: "pgp" },
+        { id: "#key_ssh", visibility: "visibility_key_ssh", label: "ssh" },
+        { id: "#key_age", visibility: "visibility_key_age", label: "age" },
+        { id: "#key_activitypub", visibility: "visibility_key_activitypub", label: "activitypub" },
+    ];
+
+    function buildLinkItem(label, url, trailingEl) {
+        if (!label || !url) {
+            return null;
+        }
+
+        const li = document.createElement("li");
+        li.className = "profile-link-item";
+
+        const row = document.createElement("div");
+        row.className = "profile-link-row";
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.rel = "me";
+        link.target = "_blank";
+
+        const left = document.createElement("span");
+        left.textContent = label;
+
+        const right = trailingEl || document.createElement("span");
+        if (!trailingEl) {
+            right.textContent = ">";
+        }
+
+        link.appendChild(left);
+        link.appendChild(right);
+
+        row.appendChild(link);
+        row.appendChild(createQRButton(url, label));
+
+        li.appendChild(row);
+        return li;
+    }
+
     window.initProfilePreview = function initProfilePreview() {
         const preview = qs("[data-profile-preview]");
         if (!preview) {
             return;
         }
 
-        const previewData = window.__PROFILE_PREVIEW__ || null;
-        let currentMode = preview.dataset.previewMode || "public";
-        const previewToggle = qs("[data-preview-toggle]", preview);
+        const toggle = qs("[data-preview-toggle]", preview);
         const modeLabels = qsa("[data-preview-label]", preview);
         const headerShortcut = qs("[data-profile-shortcut]");
-
         const form = qs("#profile-settings-form");
-        const handleInput = qs("#handle");
-        const displayInput = qs("#display_name");
-        const bioInput = qs("#bio");
-        const orgInput = qs("#organization");
-        const titleInput = qs("#job_title");
-        const locationInput = qs("#location");
-        const pronounsInput = qs("#pronouns");
-        const websiteInput = qs("#website");
-        const emailInput = qs("#email_contact");
-        const phoneInput = qs("#phone");
-        const addressInput = qs("#address");
-        const birthdateInput = qs("#birthdate");
-        const languagesInput = qs("#languages");
-        const timezoneInput = qs("#timezone");
-        const atprotoHandleInput = qs("#atproto_handle");
-        const atprotoDidInput = qs("#atproto_did");
+        const isLiveForm = !!form;
 
-        const nameEl = qs("[data-preview-display-name]", preview);
-        const bioEl = qs("[data-preview-bio]", preview);
-        const pronounsEl = qs("[data-preview-pronouns]", preview);
-        const fallbackEl = qs("[data-preview-fallback]", preview);
-        const avatarEl = qs("[data-preview-avatar]", preview);
+        if (preview.dataset.previewInitialized === "true") {
+            if (typeof preview.__schedulePreviewRender === "function") {
+                preview.__schedulePreviewRender();
+            }
+            return;
+        }
+        preview.dataset.previewInitialized = "true";
 
-        const hasLiveForm = !!form;
+        let mode = preview.dataset.previewMode === "private" ? "private" : "public";
+        let scheduleRender = () => {};
 
-        const visibilityInputs = {
-            display_name: qs("input[name=\"visibility_display_name\"]"),
-            bio: qs("input[name=\"visibility_bio\"]"),
-            organization: qs("input[name=\"visibility_organization\"]"),
-            job_title: qs("input[name=\"visibility_job_title\"]"),
-            birthdate: qs("input[name=\"visibility_birthdate\"]"),
-            location: qs("input[name=\"visibility_location\"]"),
-            languages: qs("input[name=\"visibility_languages\"]"),
-            timezone: qs("input[name=\"visibility_timezone\"]"),
-            pronouns: qs("input[name=\"visibility_pronouns\"]"),
-            email: qs("input[name=\"visibility_email\"]"),
-            phone: qs("input[name=\"visibility_phone\"]"),
-            address: qs("input[name=\"visibility_address\"]"),
-            website: qs("input[name=\"visibility_website\"]"),
-            atproto_handle: qs("input[name=\"visibility_atproto_handle\"]"),
-            atproto_did: qs("input[name=\"visibility_atproto_did\"]"),
-        };
-
-        function getValue(input) {
-            return input ? (input.value || "").trim() : "";
+        function applyModeUI() {
+            preview.dataset.previewMode = mode;
+            modeLabels.forEach((label) => {
+                label.classList.toggle("is-active", label.dataset.previewLabel === mode);
+            });
+            if (toggle) {
+                toggle.checked = mode === "private";
+            }
         }
 
-        function setText(el, value) {
-            if (!el) {
+        function updateProfileShortcut() {
+            if (!headerShortcut) {
                 return;
             }
-            el.textContent = value;
+            const profileURL = mode === "private" ? preview.dataset.profileUrlPrivate : preview.dataset.profileUrlPublic;
+            if (!profileURL) {
+                return;
+            }
+            headerShortcut.textContent = mode === "private" ? "View private profile →" : "View public profile →";
+            headerShortcut.setAttribute("href", profileURL);
+            headerShortcut.removeAttribute("hidden");
         }
 
-        function initialsFrom(value) {
-            const trimmed = value.trim();
-            if (!trimmed) {
-                return "?";
-            }
-            return trimmed.slice(0, 1).toUpperCase();
+        function setMode(nextMode) {
+            mode = nextMode === "private" ? "private" : "public";
+            scheduleRender();
         }
+
+        if (!isLiveForm) {
+            const publicPane = qs('[data-preview-pane="public"]', preview);
+            const privatePane = qs('[data-preview-pane="private"]', preview);
+
+            function renderSnapshotMode() {
+                applyModeUI();
+                if (publicPane) {
+                    publicPane.classList.toggle("is-hidden", mode !== "public");
+                }
+                if (privatePane) {
+                    privatePane.classList.toggle("is-hidden", mode !== "private");
+                }
+                updateProfileShortcut();
+                refreshPreviewInteractions();
+            }
+
+            scheduleRender = renderSnapshotMode;
+
+            if (toggle) {
+                toggle.addEventListener("change", () => {
+                    setMode(toggle.checked ? "private" : "public");
+                });
+            }
+
+            preview.__schedulePreviewRender = scheduleRender;
+            renderSnapshotMode();
+            return;
+        }
+
+        const root = qs('[data-preview-pane="public"]', preview) || preview;
+        const state = {
+            scheduled: false,
+        };
+
+        const formInputs = Object.fromEntries(
+            Object.entries(FIELD_IDS).map(([field, selector]) => [field, qs(selector, form)]),
+        );
+
+        const visibilityInputs = Object.fromEntries(
+            Object.entries(VISIBILITY_INPUT_NAMES).map(([field, name]) => [field, qs(`input[name="${name}"]`, form)]),
+        );
+
+        const sectionEls = {
+            basics: qs('[data-preview-section="basics"]', root),
+            contact: qs('[data-preview-section="contact"]', root),
+            custom: qs('[data-preview-section="custom"]', root),
+            links: qs('[data-preview-section="links"]', root),
+            social: qs('[data-preview-section="social"]', root),
+            atproto: qs('[data-preview-section="atproto"]', root),
+            domains: qs('[data-preview-section="domains"]', root),
+            wallets: qs('[data-preview-section="wallets"]', root),
+            keys: qs('[data-preview-section="keys"]', root),
+        };
+
+        const nameEl = qs("[data-preview-display-name]", root);
+        const bioEl = qs("[data-preview-bio]", root);
+        const pronounsEl = qs("[data-preview-pronouns]", root);
+        const fallbackEl = qs("[data-preview-fallback]", root);
+        const avatarEl = qs("[data-preview-avatar]", root);
 
         function isVisible(field, value) {
             if (!value) {
                 return false;
             }
-            if (currentMode === "private") {
+            if (mode === "private") {
                 return true;
             }
             const visibilityInput = visibilityInputs[field];
@@ -96,68 +288,402 @@
             return visibilityInput.value !== "private";
         }
 
-        function updateFieldValue(field, value) {
+        function setField(field, value) {
             const visible = isVisible(field, value);
-            const valueEl = qs(`[data-preview-value="${field}"]`, preview);
+
+            const valueEl = qs(`[data-preview-value="${field}"]`, root);
             if (valueEl) {
                 setText(valueEl, value);
             }
-            const item = qs(`[data-preview-item="${field}"]`, preview);
-            if (item) {
-                item.classList.toggle("is-hidden", !visible);
+
+            const itemEl = qs(`[data-preview-item="${field}"]`, root);
+            if (itemEl) {
+                itemEl.classList.toggle("is-hidden", !visible);
             }
         }
 
-        function updateSection(section) {
-            const sectionEl = qs(`[data-preview-section="${section}"]`, preview);
+        function updateSectionVisibility(name) {
+            const sectionEl = sectionEls[name];
             if (!sectionEl) {
                 return;
             }
-            const hasVisibleItems = Array.from(sectionEl.querySelectorAll("[data-preview-item]"))
-                .some((item) => !item.classList.contains("is-hidden"));
+            const hasVisibleItems = qsa("[data-preview-item]", sectionEl).some((item) => !item.classList.contains("is-hidden"));
             sectionEl.classList.toggle("is-hidden", !hasVisibleItems);
         }
 
-        function updateExportLinks(exportBase) {
-            if (!exportBase) {
-                return;
-            }
-            qsa("[data-preview-export]", preview).forEach((link) => {
+        function updateExportLinks(handle) {
+            const exportBase = handle ? `/${handle}` : "";
+            qsa("[data-preview-export]", root).forEach((link) => {
                 const suffix = link.dataset.previewExport || "";
                 link.setAttribute("href", `${exportBase}${suffix}`);
             });
         }
 
-        function updateProfileShortcut(modeKey) {
-            if (!previewData || !previewData[modeKey]) {
-                return;
-            }
-            const snapshot = previewData[modeKey];
-            if (!snapshot.ProfileURL) {
-                return;
-            }
-            const label = modeKey === "Private" ? "View private profile →" : "View public profile →";
-            if (!headerShortcut) {
-                return;
-            }
-            headerShortcut.textContent = label;
-            headerShortcut.setAttribute("href", snapshot.ProfileURL);
-            headerShortcut.removeAttribute("hidden");
+        function rowIsPrivate(row, name) {
+            const visibility = getValue(qs(`input[name="${name}"]`, row)) || "public";
+            return mode === "public" && visibility === "private";
         }
 
-        function updatePreview() {
-            if (!hasLiveForm) {
+        function collectCustomFields() {
+            const list = qs("#custom-fields-list", form);
+            if (!list) {
+                return null;
+            }
+
+            const out = {};
+            qsa(".list-row", list).forEach((row) => {
+                const key = getValue(qs('input[name="custom_key"]', row));
+                const value = getValue(qs('input[name="custom_value"]', row));
+                if (!key || !value || rowIsPrivate(row, "custom_visibility")) {
+                    return;
+                }
+                out[key] = value;
+            });
+
+            return out;
+        }
+
+        function collectLinks() {
+            const list = qs("#links-list", form);
+            if (!list) {
+                return null;
+            }
+
+            const out = [];
+            qsa(".list-row", list).forEach((row) => {
+                const label = getValue(qs('input[name="link_label"]', row));
+                const url = getValue(qs('input[name="link_url"]', row));
+                if (!label || !url || rowIsPrivate(row, "link_visibility")) {
+                    return;
+                }
+                out.push({ Label: label, URL: url });
+            });
+
+            return out;
+        }
+
+        function collectSocial() {
+            const list = qs("#social-list", form);
+            if (!list) {
+                return null;
+            }
+
+            const out = [];
+            qsa(".list-row", list).forEach((row) => {
+                const label = getValue(qs('input[name="social_label"]', row));
+                const url = getValue(qs('input[name="social_url"]', row));
+                if (!label || !url || rowIsPrivate(row, "social_visibility")) {
+                    return;
+                }
+                out.push({
+                    Label: label,
+                    URL: url,
+                    Verified: row.getAttribute("title") === "Verified profiles cannot be edited here.",
+                });
+            });
+
+            return out;
+        }
+
+        function collectDomains() {
+            const list = qs("#domain-verify-list", form);
+            if (!list) {
+                return null;
+            }
+
+            const out = [];
+            qsa(".domain-verify-row", list).forEach((row) => {
+                if (row.getAttribute("data-domain-verified") !== "true") {
+                    return;
+                }
+                if (rowIsPrivate(row, "verified_domain_visibility")) {
+                    return;
+                }
+
+                const domain = row.getAttribute("data-domain") || getValue(qs('input[name="verified_domain"]', row));
+                if (domain) {
+                    out.push({ Domain: domain });
+                }
+            });
+
+            return out;
+        }
+
+        function collectWallets() {
+            const list = qs("#wallets-list", form);
+            if (!list) {
+                return null;
+            }
+
+            const out = [];
+            qsa(".wallet-row", list).forEach((row) => {
+                const address = getValue(qs('input[name="wallet_address"]', row));
+                const label = getValue(qs(".wallet-label-input", row)) || getValue(qs(".wallet-label-select", row));
+                if (!label || !address || rowIsPrivate(row, "wallet_visibility")) {
+                    return;
+                }
+                out.push({ Label: label, Address: address });
+            });
+
+            return out;
+        }
+
+        function collectKeys() {
+            const out = [];
+            let foundAny = false;
+
+            KEY_SPECS.forEach((spec) => {
+                const input = qs(spec.id, form);
+                if (!input) {
+                    return;
+                }
+                foundAny = true;
+
+                const value = getValue(input);
+                const visibility = getValue(qs(`input[name="${spec.visibility}"]`, form)) || "public";
+                if (!value || (mode === "public" && visibility === "private")) {
+                    return;
+                }
+                out.push({ Algorithm: spec.label, Key: value });
+            });
+
+            return foundAny ? out : null;
+        }
+
+        function renderCustomFields(fields) {
+            const sectionEl = sectionEls.custom;
+            clearSection(sectionEl);
+            if (!sectionEl || !fields || Object.keys(fields).length === 0) {
+                if (sectionEl) {
+                    sectionEl.classList.add("is-hidden");
+                }
                 return;
             }
-            const handle = getValue(handleInput);
-            const displayName = getValue(displayInput);
-            const visibleDisplayName = isVisible("display_name", displayName) ? displayName : "";
-            const bio = getValue(bioInput);
-            const pronouns = getValue(pronounsInput);
 
-            if (nameEl) {
-                setText(nameEl, visibleDisplayName || handle || "Profile");
+            Object.entries(fields).forEach(([key, value]) => {
+                const p = document.createElement("p");
+                p.className = "meta";
+
+                const strong = document.createElement("strong");
+                strong.textContent = key;
+
+                p.appendChild(strong);
+                p.appendChild(document.createElement("br"));
+                p.appendChild(document.createTextNode(value));
+                sectionEl.appendChild(p);
+            });
+
+            sectionEl.classList.remove("is-hidden");
+        }
+
+        function renderLinks(links) {
+            const sectionEl = sectionEls.links;
+            clearSection(sectionEl);
+            if (!sectionEl || !links || links.length === 0) {
+                if (sectionEl) {
+                    sectionEl.classList.add("is-hidden");
+                }
+                return;
             }
+
+            const list = document.createElement("ul");
+            list.className = "links";
+            links.forEach((entry) => {
+                const item = buildLinkItem(entry.Label || entry.label || "", entry.URL || entry.url || "");
+                if (item) {
+                    list.appendChild(item);
+                }
+            });
+
+            sectionEl.classList.toggle("is-hidden", !list.children.length);
+            if (list.children.length) {
+                sectionEl.appendChild(list);
+            }
+        }
+
+        function renderSocial(socialProfiles) {
+            const sectionEl = sectionEls.social;
+            clearSection(sectionEl);
+            if (!sectionEl || !socialProfiles || socialProfiles.length === 0) {
+                if (sectionEl) {
+                    sectionEl.classList.add("is-hidden");
+                }
+                return;
+            }
+
+            const list = document.createElement("ul");
+            list.className = "links";
+            socialProfiles.forEach((entry) => {
+                const verified = entry.Verified === true || entry.verified === true;
+                let trailing = null;
+                if (verified) {
+                    trailing = document.createElement("span");
+                    trailing.className = "badge";
+                    trailing.textContent = "verified";
+                }
+                const item = buildLinkItem(entry.Label || entry.label || "", entry.URL || entry.url || "", trailing);
+                if (item) {
+                    list.appendChild(item);
+                }
+            });
+
+            sectionEl.classList.toggle("is-hidden", !list.children.length);
+            if (list.children.length) {
+                sectionEl.appendChild(list);
+            }
+        }
+
+        function renderDomains(domains) {
+            const sectionEl = sectionEls.domains;
+            clearSection(sectionEl);
+            if (!sectionEl || !domains || domains.length === 0) {
+                if (sectionEl) {
+                    sectionEl.classList.add("is-hidden");
+                }
+                return;
+            }
+
+            const list = document.createElement("ul");
+            list.className = "links";
+            domains.forEach((entry) => {
+                const domain = entry.Domain || entry.domain || "";
+                if (!domain) {
+                    return;
+                }
+
+                const li = document.createElement("li");
+                const link = document.createElement("a");
+                link.href = `https://${domain}`;
+                link.rel = "me";
+                link.target = "_blank";
+
+                const left = document.createElement("span");
+                left.textContent = domain;
+
+                const right = document.createElement("span");
+                right.textContent = ">";
+
+                link.appendChild(left);
+                link.appendChild(right);
+                li.appendChild(link);
+                list.appendChild(li);
+            });
+
+            sectionEl.classList.toggle("is-hidden", !list.children.length);
+            if (list.children.length) {
+                sectionEl.appendChild(list);
+            }
+        }
+
+        function renderWallets(wallets) {
+            const sectionEl = sectionEls.wallets;
+            clearSection(sectionEl);
+            if (!sectionEl || !wallets || wallets.length === 0) {
+                if (sectionEl) {
+                    sectionEl.classList.add("is-hidden");
+                }
+                return;
+            }
+
+            const grid = document.createElement("div");
+            grid.className = "wallet-pill-grid";
+
+            wallets.forEach((wallet, index) => {
+                const label = wallet.Label || wallet.label || "";
+                const address = wallet.Address || wallet.address || "";
+                if (!label || !address) {
+                    return;
+                }
+
+                const card = document.createElement("div");
+                card.className = "wallet-pill-card";
+
+                const labelEl = document.createElement("span");
+                labelEl.className = "wallet-pill-label";
+                labelEl.textContent = label.toUpperCase();
+
+                const pill = document.createElement("span");
+                pill.className = "copy-pill copy-pill-actions marquee wallet-pill-value";
+
+                const id = `preview-wallet-value-${mode}-${index}`;
+                const valueEl = document.createElement("span");
+                valueEl.className = "copy-pill-text";
+                valueEl.id = id;
+                valueEl.textContent = address;
+
+                pill.appendChild(valueEl);
+                pill.appendChild(createCopyButton(id, "Copy wallet address"));
+                pill.appendChild(createQRButton(address, `${label.toUpperCase()} wallet`));
+
+                card.appendChild(labelEl);
+                card.appendChild(pill);
+                grid.appendChild(card);
+            });
+
+            sectionEl.classList.toggle("is-hidden", !grid.children.length);
+            if (grid.children.length) {
+                sectionEl.appendChild(grid);
+            }
+        }
+
+        function renderKeys(keys) {
+            const sectionEl = sectionEls.keys;
+            clearSection(sectionEl);
+            if (!sectionEl || !keys || keys.length === 0) {
+                if (sectionEl) {
+                    sectionEl.classList.add("is-hidden");
+                }
+                return;
+            }
+
+            const list = document.createElement("div");
+            list.className = "key-pill-list";
+
+            keys.forEach((entry, index) => {
+                const algo = entry.Algorithm || entry.algorithm || "";
+                const key = entry.Key || entry.key || "";
+                if (!algo || !key) {
+                    return;
+                }
+
+                const card = document.createElement("div");
+                card.className = "key-pill-card";
+
+                const labelEl = document.createElement("span");
+                labelEl.className = "key-pill-label";
+                labelEl.textContent = algo;
+
+                const pill = document.createElement("span");
+                pill.className = "copy-pill copy-pill-actions marquee key-pill-value";
+
+                const id = `preview-key-value-${mode}-${index}`;
+                const valueEl = document.createElement("span");
+                valueEl.className = "copy-pill-text";
+                valueEl.id = id;
+                valueEl.textContent = key;
+
+                pill.appendChild(valueEl);
+                pill.appendChild(createCopyButton(id, "Copy public key"));
+
+                card.appendChild(labelEl);
+                card.appendChild(pill);
+                list.appendChild(card);
+            });
+
+            sectionEl.classList.toggle("is-hidden", !list.children.length);
+            if (list.children.length) {
+                sectionEl.appendChild(list);
+            }
+        }
+
+        function renderTop() {
+            const handle = getValue(formInputs.handle);
+            const displayName = getValue(formInputs.display_name);
+            const visibleDisplayName = isVisible("display_name", displayName) ? displayName : "";
+            const bio = getValue(formInputs.bio);
+            const pronouns = getValue(formInputs.pronouns);
+
+            setText(nameEl, visibleDisplayName || handle || "Profile");
 
             if (bioEl) {
                 setText(bioEl, bio);
@@ -169,24 +695,24 @@
                 pronounsEl.classList.toggle("is-hidden", !isVisible("pronouns", pronouns));
             }
 
-            updateFieldValue("organization", getValue(orgInput));
-            updateFieldValue("job_title", getValue(titleInput));
-            updateFieldValue("birthdate", getValue(birthdateInput));
-            updateFieldValue("location", getValue(locationInput));
-            updateFieldValue("languages", getValue(languagesInput));
-            updateFieldValue("timezone", getValue(timezoneInput));
+            Object.entries({
+                organization: formInputs.organization,
+                job_title: formInputs.job_title,
+                birthdate: formInputs.birthdate,
+                location: formInputs.location,
+                languages: formInputs.languages,
+                timezone: formInputs.timezone,
+                email: formInputs.email,
+                phone: formInputs.phone,
+                address: formInputs.address,
+                website: formInputs.website,
+                atproto_handle: formInputs.atproto_handle,
+                atproto_did: formInputs.atproto_did,
+            }).forEach(([field, input]) => {
+                setField(field, getValue(input));
+            });
 
-            updateFieldValue("email", getValue(emailInput));
-            updateFieldValue("phone", getValue(phoneInput));
-            updateFieldValue("address", getValue(addressInput));
-            updateFieldValue("website", getValue(websiteInput));
-
-            updateFieldValue("atproto_handle", getValue(atprotoHandleInput));
-            updateFieldValue("atproto_did", getValue(atprotoDidInput));
-
-            updateSection("basics");
-            updateSection("contact");
-            updateSection("atproto");
+            Object.keys(SECTION_FIELDS).forEach(updateSectionVisibility);
 
             if (fallbackEl) {
                 fallbackEl.textContent = initialsFrom(visibleDisplayName || handle);
@@ -196,529 +722,54 @@
                 avatarEl.src = `/${handle}/profile-picture?s=128`;
             }
 
-            const exportBase = handle ? `/${handle}` : "";
-            updateExportLinks(exportBase);
+            updateExportLinks(handle);
         }
 
-        function updateSnapshotField(field, value) {
-            const valueEl = qs(`[data-preview-value="${field}"]`, preview);
-            if (valueEl) {
-                setText(valueEl, value || "");
-            }
-            const item = qs(`[data-preview-item="${field}"]`, preview);
-            if (item) {
-                item.classList.toggle("is-hidden", !value);
-            }
+        function renderCollections() {
+            renderCustomFields(collectCustomFields());
+            renderLinks(collectLinks());
+            renderSocial(collectSocial());
+            renderDomains(collectDomains());
+            renderWallets(collectWallets());
+            renderKeys(collectKeys());
         }
 
-        function updateSnapshotSection(section, fields) {
-            const sectionEl = qs(`[data-preview-section="${section}"]`, preview);
-            if (!sectionEl) {
+        function renderNow() {
+            state.scheduled = false;
+            applyModeUI();
+            renderTop();
+            renderCollections();
+            updateProfileShortcut();
+            refreshPreviewInteractions();
+        }
+
+        scheduleRender = function scheduleRender() {
+            if (state.scheduled) {
                 return;
             }
-            const hasValue = fields.some((field) => {
-                const valueEl = qs(`[data-preview-value="${field}"]`, sectionEl);
-                return valueEl && valueEl.textContent.trim() !== "";
-            });
-            sectionEl.classList.toggle("is-hidden", !hasValue);
-        }
-
-        function applySnapshot(snapshot) {
-            if (!snapshot) {
+            state.scheduled = true;
+            if (typeof window.requestAnimationFrame === "function") {
+                window.requestAnimationFrame(renderNow);
                 return;
             }
-            const user = snapshot.User || {};
-            if (nameEl) {
-                setText(nameEl, user.DisplayName || user.Handle || "Profile");
-            }
-            if (bioEl) {
-                setText(bioEl, user.Bio || "");
-                bioEl.classList.toggle("is-hidden", !user.Bio);
-            }
-            if (pronounsEl) {
-                setText(pronounsEl, user.Pronouns || "");
-                pronounsEl.classList.toggle("is-hidden", !user.Pronouns);
-            }
-            if (fallbackEl) {
-                fallbackEl.textContent = initialsFrom(user.DisplayName || user.Handle || "");
-            }
-            if (avatarEl && snapshot.ProfilePictureURL) {
-                avatarEl.src = `${snapshot.ProfilePictureURL}?s=128`;
-            }
+            window.setTimeout(renderNow, 0);
+        };
 
-            updateSnapshotField("organization", user.Organization || "");
-            updateSnapshotField("job_title", user.JobTitle || "");
-            updateSnapshotField("birthdate", user.Birthdate || "");
-            updateSnapshotField("location", user.Location || "");
-            updateSnapshotField("languages", user.Languages || "");
-            updateSnapshotField("timezone", user.Timezone || "");
-            updateSnapshotField("email", user.Email || "");
-            updateSnapshotField("phone", user.Phone || "");
-            updateSnapshotField("address", user.Address || "");
-            updateSnapshotField("website", user.Website || "");
-            updateSnapshotField("atproto_handle", user.ATProtoHandle || "");
-            updateSnapshotField("atproto_did", user.ATProtoDID || "");
-
-            updateSnapshotSection("basics", ["organization", "job_title", "birthdate", "location", "languages", "timezone"]);
-            updateSnapshotSection("contact", ["email", "phone", "address", "website"]);
-            updateSnapshotSection("atproto", ["atproto_handle", "atproto_did"]);
-
-            updateExportLinks(snapshot.ExportBase || "");
-        }
-
-        function clearSection(sectionEl) {
-            if (!sectionEl) {
-                return;
-            }
-            const heading = sectionEl.querySelector("h2");
-            Array.from(sectionEl.children).forEach((child) => {
-                if (child !== heading) {
-                    child.remove();
-                }
+        if (toggle) {
+            toggle.addEventListener("change", () => {
+                setMode(toggle.checked ? "private" : "public");
             });
         }
 
-        function renderCustomFields(sectionEl, fields) {
-            clearSection(sectionEl);
-            if (!fields || Object.keys(fields).length === 0) {
-                sectionEl.classList.add("is-hidden");
-                return;
+        form.addEventListener("input", scheduleRender);
+        form.addEventListener("change", scheduleRender);
+        form.addEventListener("click", (event) => {
+            if (event.target.closest(".remove-row, .domain-delete")) {
+                window.setTimeout(scheduleRender, 0);
             }
-            sectionEl.classList.remove("is-hidden");
-            Object.entries(fields).forEach(([key, value]) => {
-                const p = document.createElement("p");
-                p.className = "meta";
-                const strong = document.createElement("strong");
-                strong.textContent = key;
-                p.appendChild(strong);
-                p.appendChild(document.createElement("br"));
-                p.appendChild(document.createTextNode(value));
-                sectionEl.appendChild(p);
-            });
-        }
-
-        function renderLinks(sectionEl, links) {
-            clearSection(sectionEl);
-            if (!links || links.length === 0) {
-                sectionEl.classList.add("is-hidden");
-                return;
-            }
-            sectionEl.classList.remove("is-hidden");
-            const list = document.createElement("ul");
-            list.className = "links";
-            links.forEach((link) => {
-                const label = link.Label || link.label || "";
-                const url = link.URL || link.url || "";
-                if (!label || !url) {
-                    return;
-                }
-                const li = document.createElement("li");
-                const a = document.createElement("a");
-                a.href = url;
-                a.rel = "me";
-                a.target = "_blank";
-                const left = document.createElement("span");
-                left.textContent = label;
-                const right = document.createElement("span");
-                right.textContent = ">";
-                a.appendChild(left);
-                a.appendChild(right);
-                li.appendChild(a);
-                list.appendChild(li);
-            });
-            sectionEl.appendChild(list);
-        }
-
-        function renderSocial(sectionEl, profiles) {
-            clearSection(sectionEl);
-            if (!profiles || profiles.length === 0) {
-                sectionEl.classList.add("is-hidden");
-                return;
-            }
-            sectionEl.classList.remove("is-hidden");
-            const list = document.createElement("ul");
-            list.className = "links";
-            profiles.forEach((profile) => {
-                const label = profile.Label || profile.label || "";
-                const url = profile.URL || profile.url || "";
-                const verified = profile.Verified === true || profile.verified === true;
-                if (!label || !url) {
-                    return;
-                }
-                const li = document.createElement("li");
-                const a = document.createElement("a");
-                a.href = url;
-                a.rel = "me";
-                a.target = "_blank";
-                const left = document.createElement("span");
-                left.textContent = label;
-                const right = document.createElement("span");
-                if (verified) {
-                    right.className = "badge";
-                    right.textContent = "verified";
-                } else {
-                    right.textContent = ">";
-                }
-                a.appendChild(left);
-                a.appendChild(right);
-                li.appendChild(a);
-                list.appendChild(li);
-            });
-            sectionEl.appendChild(list);
-        }
-
-        function renderDomains(sectionEl, domains) {
-            clearSection(sectionEl);
-            if (!domains || domains.length === 0) {
-                sectionEl.classList.add("is-hidden");
-                return;
-            }
-            sectionEl.classList.remove("is-hidden");
-            const list = document.createElement("ul");
-            list.className = "links";
-            domains.forEach((domain) => {
-                const name = domain.Domain || domain.domain || "";
-                if (!name) {
-                    return;
-                }
-                const li = document.createElement("li");
-                const a = document.createElement("a");
-                a.href = `https://${name}`;
-                a.rel = "me";
-                a.target = "_blank";
-                const left = document.createElement("span");
-                left.textContent = name;
-                const right = document.createElement("span");
-                right.textContent = ">";
-                a.appendChild(left);
-                a.appendChild(right);
-                li.appendChild(a);
-                list.appendChild(li);
-            });
-            sectionEl.appendChild(list);
-        }
-
-        function renderWallets(sectionEl, wallets) {
-            clearSection(sectionEl);
-            if (!wallets || wallets.length === 0) {
-                sectionEl.classList.add("is-hidden");
-                return;
-            }
-            sectionEl.classList.remove("is-hidden");
-            const grid = document.createElement("div");
-            grid.className = "two-col";
-            wallets.forEach((wallet) => {
-                const label = wallet.Label || wallet.label || "";
-                const address = wallet.Address || wallet.address || "";
-                if (!label || !address) {
-                    return;
-                }
-                const p = document.createElement("p");
-                p.className = "meta";
-                const strong = document.createElement("strong");
-                strong.textContent = label.toUpperCase();
-                p.appendChild(strong);
-                p.appendChild(document.createElement("br"));
-                p.appendChild(document.createTextNode(address));
-                grid.appendChild(p);
-            });
-            sectionEl.appendChild(grid);
-        }
-
-        function renderKeys(sectionEl, keys) {
-            clearSection(sectionEl);
-            if (!keys || keys.length === 0) {
-                sectionEl.classList.add("is-hidden");
-                return;
-            }
-            sectionEl.classList.remove("is-hidden");
-            const list = document.createElement("ul");
-            list.className = "links";
-            keys.forEach((key) => {
-                const algo = key.Algorithm || key.algorithm || "";
-                const value = key.Key || key.key || "";
-                if (!algo || !value) {
-                    return;
-                }
-                const li = document.createElement("li");
-                const a = document.createElement("a");
-                a.href = "#";
-                a.addEventListener("click", (event) => event.preventDefault());
-                const left = document.createElement("span");
-                left.textContent = algo;
-                const right = document.createElement("span");
-                right.textContent = value;
-                a.appendChild(left);
-                a.appendChild(right);
-                li.appendChild(a);
-                list.appendChild(li);
-            });
-            sectionEl.appendChild(list);
-        }
-
-        function renderCollections(modeKey) {
-            if (!previewData || !previewData[modeKey]) {
-                return;
-            }
-            const snapshot = previewData[modeKey];
-            renderCustomFields(qs("[data-preview-section=\"custom\"]", preview), snapshot.CustomFields);
-            renderLinks(qs("[data-preview-section=\"links\"]", preview), snapshot.Links);
-            renderSocial(qs("[data-preview-section=\"social\"]", preview), snapshot.SocialProfiles);
-            renderDomains(qs("[data-preview-section=\"domains\"]", preview), snapshot.VerifiedDomains);
-            renderWallets(qs("[data-preview-section=\"wallets\"]", preview), snapshot.Wallets);
-            renderKeys(qs("[data-preview-section=\"keys\"]", preview), snapshot.PublicKeys);
-        }
-
-        function collectCustomFields() {
-            const list = qs("#custom-fields-list");
-            if (!list) {
-                return null;
-            }
-            const out = {};
-            qsa(".list-row", list).forEach((row) => {
-                const key = getValue(qs("input[name=\"custom_key\"]", row));
-                const value = getValue(qs("input[name=\"custom_value\"]", row));
-                const visibility = getValue(qs("input[name=\"custom_visibility\"]", row)) || "public";
-                if (!key || !value) {
-                    return;
-                }
-                if (currentMode === "public" && visibility === "private") {
-                    return;
-                }
-                out[key] = value;
-            });
-            return out;
-        }
-
-        function collectLinks() {
-            const list = qs("#links-list");
-            if (!list) {
-                return null;
-            }
-            const out = [];
-            qsa(".list-row", list).forEach((row) => {
-                const label = getValue(qs("input[name=\"link_label\"]", row));
-                const url = getValue(qs("input[name=\"link_url\"]", row));
-                const visibility = getValue(qs("input[name=\"link_visibility\"]", row)) || "public";
-                if (!label || !url) {
-                    return;
-                }
-                if (currentMode === "public" && visibility === "private") {
-                    return;
-                }
-                out.push({ Label: label, URL: url });
-            });
-            return out;
-        }
-
-        function collectSocial() {
-            const list = qs("#social-list");
-            if (!list) {
-                return null;
-            }
-            const out = [];
-            qsa(".list-row", list).forEach((row) => {
-                const label = getValue(qs("input[name=\"social_label\"]", row));
-                const url = getValue(qs("input[name=\"social_url\"]", row));
-                const visibility = getValue(qs("input[name=\"social_visibility\"]", row)) || "public";
-                if (!label || !url) {
-                    return;
-                }
-                if (currentMode === "public" && visibility === "private") {
-                    return;
-                }
-                const verified = row.getAttribute("title") === "Verified profiles cannot be edited here.";
-                out.push({ Label: label, URL: url, Verified: verified });
-            });
-            return out;
-        }
-
-        function collectWallets() {
-            const list = qs("#wallets-list");
-            if (!list) {
-                return null;
-            }
-            const out = [];
-            qsa(".wallet-row", list).forEach((row) => {
-                const address = getValue(qs("input[name=\"wallet_address\"]", row));
-                const visibility = getValue(qs("input[name=\"wallet_visibility\"]", row)) || "public";
-                if (!address) {
-                    return;
-                }
-                if (currentMode === "public" && visibility === "private") {
-                    return;
-                }
-                const labelInput = qs(".wallet-label-input", row);
-                const select = qs(".wallet-label-select", row);
-                const label = getValue(labelInput) || getValue(select);
-                if (!label) {
-                    return;
-                }
-                out.push({ Label: label, Address: address });
-            });
-            return out;
-        }
-
-        function collectDomains() {
-            const list = qs("#domain-verify-list");
-            if (!list) {
-                return null;
-            }
-            const out = [];
-            qsa(".domain-verify-row", list).forEach((row) => {
-                const isVerified = row.getAttribute("data-domain-verified") === "true";
-                if (!isVerified) {
-                    return;
-                }
-                const domain = row.getAttribute("data-domain") || getValue(qs("input[name=\"verified_domain\"]", row));
-                const visibility = getValue(qs("input[name=\"verified_domain_visibility\"]", row)) || "public";
-                if (!domain) {
-                    return;
-                }
-                if (currentMode === "public" && visibility === "private") {
-                    return;
-                }
-                out.push({ Domain: domain });
-            });
-            return out;
-        }
-
-        function collectKeys() {
-            const out = [];
-            const keys = [
-                { id: "#key_pgp", visibility: "visibility_key_pgp", label: "pgp" },
-                { id: "#key_ssh", visibility: "visibility_key_ssh", label: "ssh" },
-                { id: "#key_age", visibility: "visibility_key_age", label: "age" },
-                { id: "#key_activitypub", visibility: "visibility_key_activitypub", label: "activitypub" },
-            ];
-            let found = false;
-            keys.forEach((entry) => {
-                const input = qs(entry.id);
-                if (!input) {
-                    return;
-                }
-                found = true;
-                const value = getValue(input);
-                const visibility = getValue(qs(`input[name="${entry.visibility}"]`)) || "public";
-                if (!value) {
-                    return;
-                }
-                if (currentMode === "public" && visibility === "private") {
-                    return;
-                }
-                out.push({ Algorithm: entry.label, Key: value });
-            });
-            return found ? out : null;
-        }
-
-        function renderCollectionsFromForm() {
-            const customFields = collectCustomFields();
-            const links = collectLinks();
-            const socials = collectSocial();
-            const wallets = collectWallets();
-            const domains = collectDomains();
-            const keys = collectKeys();
-
-            if (customFields !== null) {
-                renderCustomFields(qs("[data-preview-section=\"custom\"]", preview), customFields);
-            }
-            if (links !== null) {
-                renderLinks(qs("[data-preview-section=\"links\"]", preview), links);
-            }
-            if (socials !== null) {
-                renderSocial(qs("[data-preview-section=\"social\"]", preview), socials);
-            }
-            if (domains !== null) {
-                renderDomains(qs("[data-preview-section=\"domains\"]", preview), domains);
-            }
-            if (wallets !== null) {
-                renderWallets(qs("[data-preview-section=\"wallets\"]", preview), wallets);
-            }
-            if (keys !== null) {
-                renderKeys(qs("[data-preview-section=\"keys\"]", preview), keys);
-            }
-        }
-
-        function setPreviewMode(mode) {
-            currentMode = mode === "private" ? "private" : "public";
-            preview.dataset.previewMode = currentMode;
-            modeLabels.forEach((label) => {
-                label.classList.toggle("is-active", label.dataset.previewLabel === currentMode);
-            });
-            const modeKey = currentMode === "private" ? "Private" : "Public";
-            if (hasLiveForm) {
-                renderCollectionsFromForm();
-                updatePreview();
-            } else {
-                renderCollections(modeKey);
-                if (previewData && previewData[modeKey]) {
-                    applySnapshot(previewData[modeKey]);
-                }
-            }
-            updateProfileShortcut(modeKey);
-        }
-
-        if (previewToggle) {
-            previewToggle.addEventListener("change", () => {
-                setPreviewMode(previewToggle.checked ? "private" : "public");
-            });
-        }
-
-        if (previewToggle) {
-            previewToggle.checked = currentMode === "private";
-        }
-        setPreviewMode(currentMode);
-
-        updatePreview();
-
-        const watchedInputs = [
-            handleInput,
-            displayInput,
-            bioInput,
-            orgInput,
-            titleInput,
-            locationInput,
-            pronounsInput,
-            websiteInput,
-            emailInput,
-            phoneInput,
-            addressInput,
-            birthdateInput,
-            languagesInput,
-            timezoneInput,
-            atprotoHandleInput,
-            atprotoDidInput,
-        ].filter(Boolean);
-
-        watchedInputs.forEach((input) => {
-            input.addEventListener("input", updatePreview);
-            input.addEventListener("change", updatePreview);
         });
 
-        if (form) {
-            form.addEventListener("input", (event) => {
-                if (event.target.closest("#custom-fields-list, #links-list, #social-list, #wallets-list, #domain-verify-list")) {
-                    renderCollectionsFromForm();
-                }
-                if (event.target.matches("[data-visibility-toggle], [data-visibility-input]")) {
-                    updatePreview();
-                    renderCollectionsFromForm();
-                }
-            });
-            form.addEventListener("change", (event) => {
-                if (event.target.closest("#custom-fields-list, #links-list, #social-list, #wallets-list, #domain-verify-list")) {
-                    renderCollectionsFromForm();
-                }
-                if (event.target.matches("[data-visibility-toggle], [data-visibility-input]")) {
-                    updatePreview();
-                    renderCollectionsFromForm();
-                }
-            });
-            form.addEventListener("click", (event) => {
-                if (event.target.closest(".remove-row, .domain-delete")) {
-                    setTimeout(renderCollectionsFromForm, 0);
-                }
-            });
-        }
+        preview.__schedulePreviewRender = scheduleRender;
+        renderNow();
     };
 })();

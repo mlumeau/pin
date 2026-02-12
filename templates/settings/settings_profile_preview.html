@@ -1,5 +1,152 @@
+{{ define "settings_profile_preview_card" }}
+                                <div class="card profile-preview-card">
+                                <div class="hero">
+                                    <div class="profile-preview-avatar">
+                                        <img class="profile-picture" data-preview-avatar src="{{ .Snapshot.ProfilePictureURL }}?s=128" alt="{{ if .Snapshot.ProfilePictureAlt }}{{ .Snapshot.ProfilePictureAlt }}{{ else }}Profile picture{{ end }}">
+                                        <span class="profile-preview-fallback" data-preview-fallback>{{ if .Snapshot.User.DisplayName }}{{ printf "%.1s" .Snapshot.User.DisplayName }}{{ else }}{{ printf "%.1s" .Snapshot.User.Handle }}{{ end }}</span>
+                                    </div>
+                                    <h1 data-preview-display-name>{{ if .Snapshot.User.DisplayName }}{{ .Snapshot.User.DisplayName }}{{ else }}{{ .Snapshot.User.Handle }}{{ end }}</h1>
+                                    <div class="pill {{ if not .Snapshot.User.Pronouns }}is-hidden{{ end }}" data-preview-pronouns>{{ .Snapshot.User.Pronouns }}</div>
+                                    <p class="lead {{ if not .Snapshot.User.Bio }}is-hidden{{ end }}" data-preview-bio>{{ .Snapshot.User.Bio }}</p>
+                                </div>
+
+                                <div class="grid">
+                                    <div class="section two-col profile-preview-section {{ if not (or .Snapshot.User.Organization .Snapshot.User.JobTitle .Snapshot.User.Birthdate .Snapshot.User.Location .Snapshot.User.Languages .Snapshot.User.Timezone) }}is-hidden{{ end }}" data-preview-section="basics">
+                                        <p class="meta profile-preview-item {{ if not .Snapshot.User.Organization }}is-hidden{{ end }}" data-preview-item="organization"><strong>Organization</strong><br><span data-preview-value="organization">{{ .Snapshot.User.Organization }}</span></p>
+                                        <p class="meta profile-preview-item {{ if not .Snapshot.User.JobTitle }}is-hidden{{ end }}" data-preview-item="job_title"><strong>Job title</strong><br><span data-preview-value="job_title">{{ .Snapshot.User.JobTitle }}</span></p>
+                                        <p class="meta profile-preview-item {{ if not .Snapshot.User.Birthdate }}is-hidden{{ end }}" data-preview-item="birthdate"><strong>Birthdate</strong><br><span data-preview-value="birthdate">{{ .Snapshot.User.Birthdate }}</span></p>
+                                        <p class="meta profile-preview-item {{ if not .Snapshot.User.Location }}is-hidden{{ end }}" data-preview-item="location"><strong>Location</strong><br><span data-preview-value="location">{{ .Snapshot.User.Location }}</span></p>
+                                        <p class="meta profile-preview-item {{ if not .Snapshot.User.Languages }}is-hidden{{ end }}" data-preview-item="languages"><strong>Languages</strong><br><span data-preview-value="languages">{{ .Snapshot.User.Languages }}</span></p>
+                                        <p class="meta profile-preview-item {{ if not .Snapshot.User.Timezone }}is-hidden{{ end }}" data-preview-item="timezone"><strong>Timezone</strong><br><span data-preview-value="timezone">{{ .Snapshot.User.Timezone }}</span></p>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not (or .Snapshot.User.Email .Snapshot.User.Phone .Snapshot.User.Address .Snapshot.User.Website) }}is-hidden{{ end }}" data-preview-section="contact">
+                                        <h2>Contact</h2>
+                                        <div class="two-col">
+                                            <p class="meta profile-preview-item {{ if not .Snapshot.User.Email }}is-hidden{{ end }}" data-preview-item="email"><strong>Email</strong><br><span data-preview-value="email">{{ .Snapshot.User.Email }}</span></p>
+                                            <p class="meta profile-preview-item {{ if not .Snapshot.User.Phone }}is-hidden{{ end }}" data-preview-item="phone"><strong>Phone</strong><br><span data-preview-value="phone">{{ .Snapshot.User.Phone }}</span></p>
+                                            <p class="meta profile-preview-item {{ if not .Snapshot.User.Address }}is-hidden{{ end }}" data-preview-item="address"><strong>Address</strong><br><span data-preview-value="address">{{ .Snapshot.User.Address }}</span></p>
+                                            <p class="meta profile-preview-item {{ if not .Snapshot.User.Website }}is-hidden{{ end }}" data-preview-item="website"><strong>Website</strong><br><span data-preview-value="website">{{ .Snapshot.User.Website }}</span></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not .Snapshot.CustomFields }}is-hidden{{ end }}" data-preview-section="custom">
+                                        <h2>Additional information</h2>
+                                        {{ range $key, $value := .Snapshot.CustomFields }}
+                                        <p class="meta"><strong>{{ $key }}</strong><br>{{ $value }}</p>
+                                        {{ end }}
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not .Snapshot.Links }}is-hidden{{ end }}" data-preview-section="links">
+                                        <h2>Links</h2>
+                                        <ul class="links">
+                                            {{ range $index, $link := .Snapshot.Links }}
+                                            <li class="profile-link-item">
+                                                <div class="profile-link-row">
+                                                    <a href="{{ $link.URL }}" rel="me" target="_blank"><span>{{ $link.Label }}</span><span>></span></a>
+                                                    <button type="button" class="icon-button qr-toggle" data-qr-value="{{ $link.URL }}" data-qr-label="{{ $link.Label }}" aria-label="Show QR code for {{ $link.Label }}">
+                                                        <span class="icon icon-qr" aria-hidden="true"></span>
+                                                    </button>
+                                                </div>
+                                            </li>
+                                            {{ end }}
+                                        </ul>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not .Snapshot.SocialProfiles }}is-hidden{{ end }}" data-preview-section="social">
+                                        <h2>Social profiles</h2>
+                                        <ul class="links">
+                                            {{ range $index, $social := .Snapshot.SocialProfiles }}
+                                            <li class="profile-link-item">
+                                                <div class="profile-link-row">
+                                                    <a href="{{ $social.URL }}" rel="me" target="_blank">
+                                                        <span>{{ $social.Label }}</span>
+                                                        {{ if $social.Verified }}<span class="badge">verified</span>{{ else }}<span>></span>{{ end }}
+                                                    </a>
+                                                    <button type="button" class="icon-button qr-toggle" data-qr-value="{{ $social.URL }}" data-qr-label="{{ $social.Label }}" aria-label="Show QR code for {{ $social.Label }}">
+                                                        <span class="icon icon-qr" aria-hidden="true"></span>
+                                                    </button>
+                                                </div>
+                                            </li>
+                                            {{ end }}
+                                        </ul>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not (or .Snapshot.User.ATProtoHandle .Snapshot.User.ATProtoDID) }}is-hidden{{ end }}" data-preview-section="atproto">
+                                        <h2>AT Protocol</h2>
+                                        <div class="two-col">
+                                            <p class="meta profile-preview-item {{ if not .Snapshot.User.ATProtoHandle }}is-hidden{{ end }}" data-preview-item="atproto_handle"><strong>Handle</strong><br><span data-preview-value="atproto_handle">{{ .Snapshot.User.ATProtoHandle }}</span></p>
+                                            <p class="meta profile-preview-item {{ if not .Snapshot.User.ATProtoDID }}is-hidden{{ end }}" data-preview-item="atproto_did"><strong>DID</strong><br><span data-preview-value="atproto_did">{{ .Snapshot.User.ATProtoDID }}</span></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not .Snapshot.VerifiedDomains }}is-hidden{{ end }}" data-preview-section="domains">
+                                        <h2>Verified domains</h2>
+                                        <ul class="links">
+                                            {{ range .Snapshot.VerifiedDomains }}
+                                            <li><a href="https://{{ .Domain }}" rel="me" target="_blank"><span>{{ .Domain }}</span><span>></span></a></li>
+                                            {{ end }}
+                                        </ul>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not .Snapshot.Wallets }}is-hidden{{ end }}" data-preview-section="wallets">
+                                        <h2>Wallets</h2>
+                                        <div class="wallet-pill-grid">
+                                            {{ range $index, $wallet := .Snapshot.Wallets }}
+                                            {{ $walletID := printf "%s%d" $.WalletPrefix $index }}
+                                            <div class="wallet-pill-card">
+                                                <span class="wallet-pill-label">{{ $wallet.Label | toUpper }}</span>
+                                                <span class="copy-pill copy-pill-actions marquee wallet-pill-value">
+                                                    <span class="copy-pill-text" id="{{ $walletID }}">{{ $wallet.Address }}</span>
+                                                    <button type="button" class="icon-button copy-button" data-copy-target="{{ $walletID }}" data-copy-feedback="Copied" aria-label="Copy wallet address">
+                                                        <span class="icon icon-copy" aria-hidden="true"></span>
+                                                    </button>
+                                                    <button type="button" class="icon-button qr-toggle" data-qr-value="{{ $wallet.Address }}" data-qr-label="{{ $wallet.Label | toUpper }} wallet" aria-label="Show QR code for {{ $wallet.Label }} wallet">
+                                                        <span class="icon icon-qr" aria-hidden="true"></span>
+                                                    </button>
+                                                </span>
+                                            </div>
+                                            {{ end }}
+                                        </div>
+                                    </div>
+
+                                    <div class="section profile-preview-section {{ if not .Snapshot.PublicKeys }}is-hidden{{ end }}" data-preview-section="keys">
+                                        <h2>Public keys</h2>
+                                        <div class="key-pill-list">
+                                            {{ range $index, $key := .Snapshot.PublicKeys }}
+                                            {{ $keyID := printf "%s%d" $.KeyPrefix $index }}
+                                            <div class="key-pill-card">
+                                                <span class="key-pill-label">{{ $key.Algorithm }}</span>
+                                                <span class="copy-pill copy-pill-actions marquee key-pill-value">
+                                                    <span class="copy-pill-text" id="{{ $keyID }}">{{ $key.Key }}</span>
+                                                    <button type="button" class="icon-button copy-button" data-copy-target="{{ $keyID }}" data-copy-feedback="Copied" aria-label="Copy public key">
+                                                        <span class="icon icon-copy" aria-hidden="true"></span>
+                                                    </button>
+                                                </span>
+                                            </div>
+                                            {{ end }}
+                                        </div>
+                                    </div>
+
+                                    <div class="section profile-preview-section">
+                                        <h2>Identity exports</h2>
+                                        <p class="meta">
+                                            <a class="link-inline" data-preview-export=".json" href="{{ .Snapshot.ExportBase }}.json">JSON</a> ·
+                                            <a class="link-inline" data-preview-export=".xml" href="{{ .Snapshot.ExportBase }}.xml">XML</a> ·
+                                            <a class="link-inline" data-preview-export=".txt" href="{{ .Snapshot.ExportBase }}.txt">TXT</a> ·
+                                            <a class="link-inline" data-preview-export=".vcf" href="{{ .Snapshot.ExportBase }}.vcf">vCard</a>
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <footer>
+                                    Updated {{ .Snapshot.UpdatedAt.Format "2006-01-02" }}
+                                </footer>
+                                </div>
+{{ end }}
+
 {{ define "settings_profile_preview" }}
-                <aside class="settings-preview-column" aria-label="Profile preview" data-profile-preview data-preview-mode="public" data-theme="{{ .Preview.Theme.ProfileTheme }}">
+                <aside class="settings-preview-column" aria-label="Profile preview" data-profile-preview data-preview-mode="public" data-theme="{{ .Preview.Theme.ProfileTheme }}" data-profile-url-public="{{ .Preview.Data.Public.ProfileURL }}" data-profile-url-private="{{ .Preview.Data.Private.ProfileURL }}">
                     <div class="settings-preview">
                         <div class="settings-preview-header">
                             <span class="settings-preview-title">Live preview</span>
@@ -15,123 +162,32 @@
                         </div>
                         <div class="settings-preview-scroll">
                             <div class="profile-preview-frame">
-                                <div class="card profile-preview-card">
-                                <div class="hero">
-                                    <div class="profile-preview-avatar">
-                                        <img class="profile-picture" data-preview-avatar src="{{ .Preview.Data.Public.ProfilePictureURL }}?s=128" alt="{{ if .Preview.Data.Public.ProfilePictureAlt }}{{ .Preview.Data.Public.ProfilePictureAlt }}{{ else }}Profile picture{{ end }}">
-                                        <span class="profile-preview-fallback" data-preview-fallback>{{ if .Preview.Data.Public.User.DisplayName }}{{ printf "%.1s" .Preview.Data.Public.User.DisplayName }}{{ else }}{{ printf "%.1s" .Preview.Data.Public.User.Handle }}{{ end }}</span>
-                                    </div>
-                                    <h1 data-preview-display-name>{{ if .Preview.Data.Public.User.DisplayName }}{{ .Preview.Data.Public.User.DisplayName }}{{ else }}{{ .Preview.Data.Public.User.Handle }}{{ end }}</h1>
-                                    <div class="pill {{ if not .Preview.Data.Public.User.Pronouns }}is-hidden{{ end }}" data-preview-pronouns>{{ .Preview.Data.Public.User.Pronouns }}</div>
-                                    <p class="lead {{ if not .Preview.Data.Public.User.Bio }}is-hidden{{ end }}" data-preview-bio>{{ .Preview.Data.Public.User.Bio }}</p>
+                                <div class="profile-preview-pane" data-preview-pane="public">
+                                    {{ template "settings_profile_preview_card" (dict "Snapshot" .Preview.Data.Public "WalletPrefix" "preview-wallet-value-" "KeyPrefix" "preview-key-value-") }}
                                 </div>
-
-                                <div class="grid">
-                                    <div class="section two-col profile-preview-section {{ if not (or .Preview.Data.Public.User.Organization .Preview.Data.Public.User.JobTitle .Preview.Data.Public.User.Birthdate .Preview.Data.Public.User.Location .Preview.Data.Public.User.Languages .Preview.Data.Public.User.Timezone) }}is-hidden{{ end }}" data-preview-section="basics">
-                                        <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Organization }}is-hidden{{ end }}" data-preview-item="organization"><strong>Organization</strong><br><span data-preview-value="organization">{{ .Preview.Data.Public.User.Organization }}</span></p>
-                                        <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.JobTitle }}is-hidden{{ end }}" data-preview-item="job_title"><strong>Job title</strong><br><span data-preview-value="job_title">{{ .Preview.Data.Public.User.JobTitle }}</span></p>
-                                        <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Birthdate }}is-hidden{{ end }}" data-preview-item="birthdate"><strong>Birthdate</strong><br><span data-preview-value="birthdate">{{ .Preview.Data.Public.User.Birthdate }}</span></p>
-                                        <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Location }}is-hidden{{ end }}" data-preview-item="location"><strong>Location</strong><br><span data-preview-value="location">{{ .Preview.Data.Public.User.Location }}</span></p>
-                                        <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Languages }}is-hidden{{ end }}" data-preview-item="languages"><strong>Languages</strong><br><span data-preview-value="languages">{{ .Preview.Data.Public.User.Languages }}</span></p>
-                                        <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Timezone }}is-hidden{{ end }}" data-preview-item="timezone"><strong>Timezone</strong><br><span data-preview-value="timezone">{{ .Preview.Data.Public.User.Timezone }}</span></p>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not (or .Preview.Data.Public.User.Email .Preview.Data.Public.User.Phone .Preview.Data.Public.User.Address .Preview.Data.Public.User.Website) }}is-hidden{{ end }}" data-preview-section="contact">
-                                        <h2>Contact</h2>
-                                        <div class="two-col">
-                                            <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Email }}is-hidden{{ end }}" data-preview-item="email"><strong>Email</strong><br><span data-preview-value="email">{{ .Preview.Data.Public.User.Email }}</span></p>
-                                            <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Phone }}is-hidden{{ end }}" data-preview-item="phone"><strong>Phone</strong><br><span data-preview-value="phone">{{ .Preview.Data.Public.User.Phone }}</span></p>
-                                            <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Address }}is-hidden{{ end }}" data-preview-item="address"><strong>Address</strong><br><span data-preview-value="address">{{ .Preview.Data.Public.User.Address }}</span></p>
-                                            <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.Website }}is-hidden{{ end }}" data-preview-item="website"><strong>Website</strong><br><span data-preview-value="website">{{ .Preview.Data.Public.User.Website }}</span></p>
-                                        </div>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not .Preview.Data.Public.CustomFields }}is-hidden{{ end }}" data-preview-section="custom">
-                                        <h2>Additional information</h2>
-                                        {{ range $key, $value := .Preview.Data.Public.CustomFields }}
-                                        <p class="meta"><strong>{{ $key }}</strong><br>{{ $value }}</p>
-                                        {{ end }}
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not .Preview.Data.Public.Links }}is-hidden{{ end }}" data-preview-section="links">
-                                        <h2>Links</h2>
-                                        <ul class="links">
-                                            {{ range .Preview.Data.Public.Links }}
-                                            <li><a href="{{ .URL }}" rel="me" target="_blank"><span>{{ .Label }}</span><span>></span></a></li>
-                                            {{ end }}
-                                        </ul>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not .Preview.Data.Public.SocialProfiles }}is-hidden{{ end }}" data-preview-section="social">
-                                        <h2>Social profiles</h2>
-                                        <ul class="links">
-                                            {{ range .Preview.Data.Public.SocialProfiles }}
-                                            <li>
-                                                <a href="{{ .URL }}" rel="me" target="_blank">
-                                                    <span>{{ .Label }}</span>
-                                                    {{ if .Verified }}<span class="badge">verified</span>{{ else }}<span>></span>{{ end }}
-                                                </a>
-                                            </li>
-                                            {{ end }}
-                                        </ul>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not (or .Preview.Data.Public.User.ATProtoHandle .Preview.Data.Public.User.ATProtoDID) }}is-hidden{{ end }}" data-preview-section="atproto">
-                                        <h2>AT Protocol</h2>
-                                        <div class="two-col">
-                                            <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.ATProtoHandle }}is-hidden{{ end }}" data-preview-item="atproto_handle"><strong>Handle</strong><br><span data-preview-value="atproto_handle">{{ .Preview.Data.Public.User.ATProtoHandle }}</span></p>
-                                            <p class="meta profile-preview-item {{ if not .Preview.Data.Public.User.ATProtoDID }}is-hidden{{ end }}" data-preview-item="atproto_did"><strong>DID</strong><br><span data-preview-value="atproto_did">{{ .Preview.Data.Public.User.ATProtoDID }}</span></p>
-                                        </div>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not .Preview.Data.Public.VerifiedDomains }}is-hidden{{ end }}" data-preview-section="domains">
-                                        <h2>Verified domains</h2>
-                                        <ul class="links">
-                                            {{ range .Preview.Data.Public.VerifiedDomains }}
-                                            <li><a href="https://{{ .Domain }}" rel="me" target="_blank"><span>{{ .Domain }}</span><span>></span></a></li>
-                                            {{ end }}
-                                        </ul>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not .Preview.Data.Public.Wallets }}is-hidden{{ end }}" data-preview-section="wallets">
-                                        <h2>Wallets</h2>
-                                        <div class="two-col">
-                                            {{ range .Preview.Data.Public.Wallets }}
-                                            <p class="meta"><strong>{{ .Label | toUpper }}</strong><br>{{ .Address }}</p>
-                                            {{ end }}
-                                        </div>
-                                    </div>
-
-                                    <div class="section profile-preview-section {{ if not .Preview.Data.Public.PublicKeys }}is-hidden{{ end }}" data-preview-section="keys">
-                                        <h2>Public keys</h2>
-                                        <ul class="links">
-                                            {{ range .Preview.Data.Public.PublicKeys }}
-                                            <li><a href="#" onclick="return false;"><span>{{ .Algorithm }}</span><span>{{ .Key }}</span></a></li>
-                                            {{ end }}
-                                        </ul>
-                                    </div>
-
-                                    <div class="section profile-preview-section">
-                                        <h2>Identity exports</h2>
-                                        <p class="meta">
-                                            <a class="link-inline" data-preview-export=".json" href="{{ .Preview.Data.Public.ExportBase }}.json">JSON</a> ·
-                                            <a class="link-inline" data-preview-export=".xml" href="{{ .Preview.Data.Public.ExportBase }}.xml">XML</a> ·
-                                            <a class="link-inline" data-preview-export=".txt" href="{{ .Preview.Data.Public.ExportBase }}.txt">TXT</a> ·
-                                            <a class="link-inline" data-preview-export=".vcf" href="{{ .Preview.Data.Public.ExportBase }}.vcf">vCard</a>
-                                        </p>
-                                    </div>
+                                {{ if not .FormAction }}
+                                <div class="profile-preview-pane is-hidden" data-preview-pane="private">
+                                    {{ template "settings_profile_preview_card" (dict "Snapshot" .Preview.Data.Private "WalletPrefix" "preview-private-wallet-value-" "KeyPrefix" "preview-private-key-value-") }}
                                 </div>
-
-                                <footer>
-                                    Updated {{ .Preview.Data.Public.UpdatedAt.Format "2006-01-02" }}
-                                </footer>
-                                </div>
+                                {{ end }}
                             </div>
                         </div>
                     </div>
                     <p class="settings-preview-note">Changes update instantly.</p>
+                    <div class="profile-qr-modal" id="profile-item-qr-modal" aria-hidden="true">
+                        <div class="profile-qr-backdrop" data-qr-close="true"></div>
+                        <div class="profile-qr-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-item-qr-title">
+                            <div class="profile-qr-header">
+                                <h3 id="profile-item-qr-title">QR code</h3>
+                                <button type="button" class="ghost" data-qr-close="true">Close</button>
+                            </div>
+                            <p class="meta profile-qr-meta" id="profile-item-qr-meta"></p>
+                            <div class="profile-qr-body">
+                                <span class="profile-qr-card" id="profile-item-qr-card" data-qr="">
+                                    <img class="qr profile-qr-image" src="" alt="QR code">
+                                </span>
+                            </div>
+                        </div>
+                    </div>
                 </aside>
-                <script>
-                    window.__PROFILE_PREVIEW__ = {{ .Preview.Data | toJSON }};
-                </script>
 {{ end }}

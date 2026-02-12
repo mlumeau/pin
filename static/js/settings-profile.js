@@ -439,13 +439,21 @@
         if (!select || !input) {
             return;
         }
+        const knownWallets = new Set(
+            Array.from(select.options)
+                .map((option) => (option.value || "").toUpperCase())
+                .filter((value) => value && value !== "OTHER"),
+        );
         const value = (select.value || "").toUpperCase();
         if (value !== "OTHER") {
             input.value = value;
-            input.disabled = true;
+            input.hidden = true;
         } else {
-            input.disabled = false;
+            if (knownWallets.has((input.value || "").toUpperCase())) {
+                input.value = "";
+            }
             input.value = input.value.toUpperCase();
+            input.hidden = false;
         }
     }
 

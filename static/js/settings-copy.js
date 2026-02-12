@@ -67,6 +67,10 @@
 
     window.initSettingsCopy = function initSettingsCopy() {
         document.querySelectorAll(".copy-button").forEach((button) => {
+            if (button.dataset.copyInitialized === "true") {
+                return;
+            }
+            button.dataset.copyInitialized = "true";
             button.addEventListener("click", handleCopy);
         });
     };

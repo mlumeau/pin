@@ -551,10 +551,13 @@
         {{ template "social_row" (dict "Label" "" "URL" "" "Visibility" "public" "Verified" false) }}
     </template>
     <template id="wallet-template">
-        {{ template "wallet_row" (dict "Label" "" "Address" "" "Visibility" "public") }}
+        {{ template "wallet_row" (dict "Label" "BTC" "Address" "" "Visibility" "public") }}
     </template>
     <script src="/static/js/settings-nav.js"></script>
     <script src="/static/js/settings-copy.js"></script>
+    <script src="/static/js/qrcode.min.js"></script>
+    <script src="/static/js/qr.js"></script>
+    <script src="/static/js/profile-qr.js"></script>
     <script src="/static/js/settings-preview.js"></script>
     <script src="/static/js/settings-profile.js"></script>
     <script>
