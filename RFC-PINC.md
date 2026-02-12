@@ -384,7 +384,9 @@ meta (object):
    version  (string): schema version identifier (e.g., "pinc-1")
    base_url (string): the Base URL of the PIN
    view     (string): "public" or "private"
-   subject  (string): a stable opaque identifier for the identity
+   subject  (string): a stable opaque identifier for the identity.  For a
+      given identity in a PIN, subject MUST NOT change when mutable fields
+      (including handle) change.
    rev      (string): a deterministic revision identifier for this view
    self     (string): OPTIONAL.  Absolute URL of this representation.
 
@@ -404,6 +406,9 @@ Notes:
    over the canonicalized identity object for the given view.
 - "self" is not the same as "base_url".  "base_url" identifies the
    deployment prefix; "self" identifies the specific representation URL.
+- Consumers commonly persist "subject" as their durable foreign key. 
+   If "subject" changed on handle renames, identity continuity,
+   synchronization, and cache coherence would break.
 - The server's internal visibility policy MUST NOT be included in this
    representation (Section 5.2).
 

@@ -1,6 +1,6 @@
 # PIN
 
-PIN stands for Personal Identity Node. It is a lightweight, self-hosted identity server written in Go and designed to be the authoritative source of one or multiple people and organizations on the web. It exposes clean profile pages, multi-profile management in settings, and machine-readable identity exports intended for humans, bots, and agents.
+PIN stands for Personal Identity Node. It is a lightweight, self-hosted identity server written in Go and designed to be the authoritative source of one or multiple people and organizations on the web. It exposes clean profile pages, multi-profile management in settings, machine-readable identity exports, and an authenticated claims API for backend consumers.
 
 PIN implements the [PINC (Personal Identity Node Contract)](RFC-PINC.md) interoperability specification also defined as part of this project. In short:
 - PIN is the server and product.
@@ -31,6 +31,7 @@ By default, PIN listens on `127.0.0.1:5000` and stores data in `identity.db` in 
 - Configuration: all settings are configured through environment variables. See [docs/user/configuration.md](docs/user/configuration.md).
 - Backup/export: see [docs/user/backup.md](docs/user/backup.md).
 - Key endpoints: see [docs/user/endpoints.md](docs/user/endpoints.md).
+- Claims API details: see [docs/user/claims-api.md](docs/user/claims-api.md).
 
 ## Documentation
 
@@ -46,7 +47,7 @@ By default, PIN listens on `127.0.0.1:5000` and stores data in `identity.db` in 
 
 ## Architecture
 
-The codebase uses a feature-first layout with small platform layers. Routes and handlers live with their feature (public, auth, admin, domains, invites, passkeys, OAuth, profile pictures, MCP, identity, federation, health, settings), while shared concerns sit under `internal/config`, `internal/domain`, `internal/platform/http`, `internal/platform/server`, `internal/platform/storage/sqlite`, `internal/platform/media`, and `internal/platform/core`. See [docs/contributor/architecture.md](docs/contributor/architecture.md) for conventions.
+The codebase uses a feature-first layout with small platform layers. Routes and handlers live with their feature (public, auth, admin, domains, invites, passkeys, OAuth, profile pictures, MCP, identity, claims, federation, health, settings), while shared concerns sit under `internal/config`, `internal/domain`, `internal/platform/http`, `internal/platform/server`, `internal/platform/storage/sqlite`, `internal/platform/media`, and `internal/platform/core`. See [docs/contributor/architecture.md](docs/contributor/architecture.md) for conventions.
 
 ## Philosophy
 
@@ -86,6 +87,35 @@ PIN explicitly does not aim to:
 If a feature does not strengthen identity clarity or portability, it likely does not belong here.
 
 ## Roadmap
+
+PIN's roadmap is centered on one role: being a reliable identity and claims authority that integrates cleanly with existing auth ecosystems (OIDC/SAML servers, AD/LDAP directories, and IGA/provisioning stacks), without becoming a full token-issuing IdP.
+
+### Phase 1: Foundation for ecosystem integration (Completed)
+
+- [x] Add an immutable `subject_id` for each identity (stable across handle changes).
+- [x] Keep canonical identity exports deterministic and revision-friendly (`meta.rev`, timestamps, stable field ordering).
+- [x] Introduce authenticated machine-to-machine claims APIs for backend consumers.
+- [x] Add first-class auditing for claim reads and policy decisions.
+
+### Phase 2: Interop and policy controls
+
+- Add explicit scope-to-claim mapping and per-client claim release policies.
+- Add sync primitives (webhooks and incremental change feeds) for downstream systems.
+- Provide reference integrations/connectors for common OIDC servers.
+- Harden service authentication and key/token lifecycle management.
+
+### Phase 3: Enterprise identity ecosystem alignment
+
+- Add SCIM-oriented provisioning interfaces for user lifecycle workflows.
+- Add policy engine integration points for centralized authorization decisions.
+- Expand governance and compliance exports for SIEM/IGA workflows.
+- Evaluate optional compatibility adapters for legacy consumers where needed.
+
+### Out of scope (for this roadmap)
+
+- Building a full native OIDC authorization server (`/authorize`, `/token`, `id_token` issuance).
+- Replacing AD/LDAP/Kerberos as enterprise authentication infrastructure.
+- Becoming a general-purpose social/content platform.
 
 ## License
 
