@@ -53,11 +53,20 @@ JSON. If you need JSON, the `.json` endpoints are the most reliable.
 
 Some PIN deployments expose an authenticated machine claims API:
 
-- `GET {BaseURL}/api/claims/{subject_id}?view=public|private`
+- `GET {BaseURL}/api/claims/{subject_id}?view=public|private&scope=...`
+- `GET {BaseURL}/api/claims/changes?since=<RFC3339>&limit=<n>&view=public|private`
 
 When available, it is useful for backend-to-backend integrations that need
-subject-based lookups and token-gated access. This endpoint is not part of
-PINC and should be treated as implementation-specific.
+subject-based lookups, claim-minimizing scope policies, and incremental sync.
+These endpoints are not part of PINC and should be treated as
+implementation-specific.
+
+Practical pattern for OIDC servers:
+
+- poll `/api/claims/changes` with a stored `since` cursor
+- fetch scoped claims from `/api/claims/{subject_id}`
+- map `meta.subject` to your OIDC user subject key
+
 If you operate the PIN instance, see [docs/user/claims-api.md](../user/claims-api.md).
 
 ## Caching guidance

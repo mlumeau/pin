@@ -68,13 +68,18 @@ Most of these require a session.
 - `/mcp` - MCP JSON-RPC endpoint (when enabled)
 
 ## Claims API
-- `/api/claims/{subject_id}?view=public|private` - machine claims endpoint (PINC JSON envelope), requires `Authorization: Bearer <PIN_CLAIMS_API_TOKEN>` or `X-PIN-Claims-Token`
+- `/api/claims/{subject_id}?view=public|private&scope=...` - machine claims endpoint (PINC JSON envelope)
+- `/api/claims/changes?since=<RFC3339>&limit=<n>&view=public|private` - incremental change feed
 
 Notes:
 - `view` defaults to `public`.
-- `view=private` requires `PIN_CLAIMS_API_ALLOW_PRIVATE=true`.
+- `scope` is optional; when omitted, all claims allowed by the authenticated client policy are returned.
+- `view=private` requires private access for the authenticated client/token policy.
 - `subject_id` is the stable identity key returned in `meta.subject`.
 - Claims API is disabled by default (`PIN_CLAIMS_API_ENABLED=false`).
+- `/api/claims/changes` requires sync access for the authenticated client/token policy.
+- Auth supports `Authorization: Bearer <token>` or `X-PIN-Claims-Token: <token>`.
+- Optional client assertion header: `X-PIN-Claims-Client: <client-name>`.
 - See [claims-api.md](claims-api.md) for full behavior and examples.
 
 ## Health

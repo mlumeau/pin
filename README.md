@@ -1,6 +1,6 @@
 # PIN
 
-PIN stands for Personal Identity Node. It is a lightweight, self-hosted identity server written in Go and designed to be the authoritative source of one or multiple people and organizations on the web. It exposes clean profile pages, multi-profile management in settings, machine-readable identity exports, and an authenticated claims API for backend consumers.
+PIN stands for Personal Identity Node. It is a lightweight, self-hosted identity server written in Go and designed to be the authoritative source of one or multiple people and organizations on the web. It exposes clean profile pages, multi-profile management in settings, machine-readable identity exports for humans, bots, and agents, and an authenticated claims API for backend consumers.
 
 PIN implements the [PINC (Personal Identity Node Contract)](RFC-PINC.md) interoperability specification also defined as part of this project. In short:
 - PIN is the server and product.
@@ -97,12 +97,13 @@ PIN's roadmap is centered on one role: being a reliable identity and claims auth
 - [x] Introduce authenticated machine-to-machine claims APIs for backend consumers.
 - [x] Add first-class auditing for claim reads and policy decisions.
 
-### Phase 2: Interop and policy controls
+### Phase 2: Interop and policy controls (Core implemented)
 
-- Add explicit scope-to-claim mapping and per-client claim release policies.
-- Add sync primitives (webhooks and incremental change feeds) for downstream systems.
-- Provide reference integrations/connectors for common OIDC servers.
-- Harden service authentication and key/token lifecycle management.
+- [x] Add explicit scope-to-claim mapping and per-client claim release policies.
+- [x] Add incremental change feed primitives for downstream systems (`/api/claims/changes`).
+- [x] Provide reference OIDC sync integration guidance ([docs/consumer/oidc-sync.md](docs/consumer/oidc-sync.md)).
+- [x] Harden service authentication with per-client tokens and optional token expiry.
+- [ ] Add webhook push delivery for changes.
 
 ### Phase 3: Enterprise identity ecosystem alignment
 

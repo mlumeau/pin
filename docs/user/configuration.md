@@ -29,10 +29,33 @@ Features are active only when their credentials are set.
 
 ## Claims API (optional)
 - `PIN_CLAIMS_API_ENABLED` (default: `false`) - enable machine claims API endpoints under `/api/claims/*`.
-- `PIN_CLAIMS_API_TOKEN` (default: empty) - required bearer token (or `X-PIN-Claims-Token`) for claims API access; when empty, claims API requests are rejected.
+- `PIN_CLAIMS_API_TOKEN` (default: empty) - legacy/default bearer token (or `X-PIN-Claims-Token`) for claims API access.
+- `PIN_CLAIMS_API_TOKEN_EXPIRES_AT` (default: empty) - optional RFC3339 expiration for `PIN_CLAIMS_API_TOKEN`.
 - `PIN_CLAIMS_API_ALLOW_PRIVATE` (default: `false`) - allow `view=private` responses from claims API.
+- `PIN_CLAIMS_API_ALLOW_SYNC` (default: `false`) - allow `/api/claims/changes` for the default token.
+- `PIN_CLAIMS_API_CLIENTS_JSON` (default: empty) - optional per-client credentials and release policy JSON.
 
-Use a long random token and rotate it periodically.
+Claims API requires at least one credential source:
+- default token (`PIN_CLAIMS_API_TOKEN`), or
+- one or more clients in `PIN_CLAIMS_API_CLIENTS_JSON`.
+
+Client JSON format:
+
+```json
+[
+  {
+    "name": "keycloak-sync",
+    "token": "replace-with-long-random-token",
+    "scopes": ["profile", "email", "sync"],
+    "allow_private": false,
+    "allow_sync": true,
+    "expires_at": "2026-12-31T23:59:59Z"
+  }
+]
+```
+
+Use long random tokens and rotate periodically.
+For client entries, `allow_sync` defaults to `false` when omitted.
 See [claims-api.md](claims-api.md) for endpoint behavior and examples.
 
 ## MCP

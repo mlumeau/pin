@@ -12,5 +12,7 @@ func Register(mux *http.ServeMux, reg transport.Registrar, deps Dependencies, cf
 		reg.RegisterRoute(mux, pattern, handler)
 	}
 	handler := NewHandler(cfg, deps)
-	register("/api/claims/", handler)
+	register("/api/claims/changes", http.HandlerFunc(handler.Changes))
+	register("/api/claims/changes/", http.HandlerFunc(handler.Changes))
+	register("/api/claims/", http.HandlerFunc(handler.Read))
 }

@@ -11,6 +11,7 @@
 
 ## Consumer docs (Integrating with PIN and PINC, for consumers of identity data)
 - [docs/consumer/integration.md](consumer/integration.md)
+- [docs/consumer/oidc-sync.md](consumer/oidc-sync.md)
 
 ## Contributor docs (PIN development and codebase overview)
 - [docs/contributor/testing.md](contributor/testing.md)

@@ -32,9 +32,12 @@ func Routes(s *pinserver.Server) http.Handler {
 	register("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(cfg.StaticDir))))
 
 	claims.Register(mux, s, deps, claims.Config{
-		Enabled:      cfg.ClaimsAPIEnabled,
-		Token:        cfg.ClaimsAPIToken,
-		AllowPrivate: cfg.ClaimsAllowPrivate,
+		Enabled:        cfg.ClaimsAPIEnabled,
+		Token:          cfg.ClaimsAPIToken,
+		TokenExpiresAt: cfg.ClaimsAPITokenExpiresAt,
+		AllowPrivate:   cfg.ClaimsAllowPrivate,
+		AllowSync:      cfg.ClaimsAllowSync,
+		ClientsJSON:    cfg.ClaimsAPIClientsJSON,
 	})
 	public.Register(mux, s, deps)
 	federation.Register(mux, s, deps, deps, cfg)

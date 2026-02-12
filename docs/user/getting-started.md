@@ -30,11 +30,15 @@ Open http://127.0.0.1:5000 and complete the setup flow at `/setup` to create the
 All settings are configured through environment variables. See [configuration.md](configuration.md).
 
 ## Claims API (optional)
-PIN includes an authenticated backend claims API at `/api/claims/{subject_id}`.
+PIN includes an authenticated backend claims API:
+
+- `/api/claims/{subject_id}` for scoped subject reads
+- `/api/claims/changes` for incremental sync polling
 
 - Keep this disabled unless you need machine-to-machine claim reads.
-- Use a long random `PIN_CLAIMS_API_TOKEN`.
-- Enable private claims only when required (`PIN_CLAIMS_API_ALLOW_PRIVATE=true`).
+- Prefer per-client credentials with `PIN_CLAIMS_API_CLIENTS_JSON`.
+- Use long random tokens and optional expiry (`expires_at` / `PIN_CLAIMS_API_TOKEN_EXPIRES_AT`).
+- Enable private/sync access only when required (`allow_private`, `allow_sync`).
 
 Full details: [claims-api.md](claims-api.md).
 
