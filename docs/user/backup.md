@@ -22,3 +22,6 @@ The backup includes:
 5. Start the server.
 
 Tip: keep file ownership consistent with the service user.
+
+Restoring `identity.db` preserves immutable identity `subject_id` values used by
+PINC `meta.subject` and the claims API.

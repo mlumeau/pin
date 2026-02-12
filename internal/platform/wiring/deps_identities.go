@@ -16,6 +16,11 @@ func (d Deps) GetIdentityByHandle(ctx context.Context, handle string) (domain.Id
 	return d.repos.Identities.GetIdentityByHandle(ctx, handle)
 }
 
+// GetIdentityBySubjectID returns identity by subject ID.
+func (d Deps) GetIdentityBySubjectID(ctx context.Context, subjectID string) (domain.Identity, error) {
+	return d.repos.Identities.GetIdentityBySubjectID(ctx, subjectID)
+}
+
 // GetIdentityByPrivateToken returns identity by private token.
 func (d Deps) GetIdentityByPrivateToken(ctx context.Context, token string) (domain.Identity, error) {
 	return d.repos.Identities.GetIdentityByPrivateToken(ctx, token)

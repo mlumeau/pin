@@ -21,6 +21,7 @@ type User struct {
 type Identity struct {
 	ID                  int
 	UserID              int
+	SubjectID           string
 	Handle              string
 	Email               string
 	DisplayName         string
@@ -81,11 +82,11 @@ type AuditLog struct {
 }
 
 type ProfilePicture struct {
-	ID        int64     `json:"id"`
-	IdentityID int      `json:"identity_id"`
-	Filename  string    `json:"filename"`
-	AltText   string    `json:"alt_text"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         int64     `json:"id"`
+	IdentityID int       `json:"identity_id"`
+	Filename   string    `json:"filename"`
+	AltText    string    `json:"alt_text"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 type DomainVerification struct {

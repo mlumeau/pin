@@ -24,6 +24,14 @@ If a server supports private views, it MUST also expose:
 
 The canonical JSON envelope and required fields are defined in RFC-PINC.
 
+## Stable subject identifiers
+
+Use `meta.subject` as the durable identity key in your systems.
+
+- `meta.subject` is stable for the identity.
+- `identity.handle` is human-facing and may change over time.
+- Prefer `subject` for storage joins and cache keys.
+
 ## Capability discovery (optional)
 
 If present, the capability document at `/.well-known/pinc` advertises:
@@ -40,6 +48,17 @@ Use this to feature-detect optional behaviors and formats instead of guessing.
 A PIN MAY support content negotiation. If it does, requesting
 `Accept: application/json` from `/{handle}` or `/p/{...}` may return canonical
 JSON. If you need JSON, the `.json` endpoints are the most reliable.
+
+## Authenticated claims API (implementation-specific)
+
+Some PIN deployments expose an authenticated machine claims API:
+
+- `GET {BaseURL}/api/claims/{subject_id}?view=public|private`
+
+When available, it is useful for backend-to-backend integrations that need
+subject-based lookups and token-gated access. This endpoint is not part of
+PINC and should be treated as implementation-specific.
+If you operate the PIN instance, see [docs/user/claims-api.md](../user/claims-api.md).
 
 ## Caching guidance
 
@@ -68,6 +87,7 @@ consume private data.
 - Use `{BaseURL}/{handle}.json` for public identity data.
 - Prefer `.json` endpoints over negotiation unless explicitly supported.
 - Check `/.well-known/pinc` to discover optional formats and views.
+- Store `meta.subject` as the durable identifier for each identity.
 - Treat `meta.rev` as a change detector and `identity.updated_at` as a
   human-meaningful update timestamp.
 - Avoid relying on enumeration or discovery unless the implementation
@@ -79,7 +99,7 @@ If you need any of the following, expect implementation-specific behavior or
 additional documents:
 
 - identity discovery or enumeration
-- authenticated access to private data beyond bearer URLs
+- standardized authenticated claims APIs (unless documented by deployment)
 - write/update APIs
 - synchronization or federation
 - webhooks or real-time updates

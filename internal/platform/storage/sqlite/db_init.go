@@ -20,6 +20,7 @@ func InitDB(db *sql.DB) error {
 		`CREATE TABLE IF NOT EXISTS identity (
             id INTEGER PRIMARY KEY,
             user_id INTEGER NOT NULL,
+            subject_id TEXT,
             handle TEXT UNIQUE NOT NULL,
             email TEXT,
             display_name TEXT,
@@ -49,6 +50,7 @@ func InitDB(db *sql.DB) error {
             UNIQUE(user_id)
         )`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS idx_identity_handle_nocase ON identity(lower(handle))`,
+		`CREATE UNIQUE INDEX IF NOT EXISTS idx_identity_subject_id ON identity(subject_id) WHERE COALESCE(subject_id,'') <> ''`,
 		`CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             value TEXT

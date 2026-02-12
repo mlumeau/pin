@@ -41,6 +41,9 @@ type Config struct {
 	RedditUserAgent    string
 	BlueskyPDS         string
 	CacheAltFormats    bool
+	ClaimsAPIEnabled   bool
+	ClaimsAPIToken     string
+	ClaimsAllowPrivate bool
 	MCPEnabled         bool
 	MCPToken           string
 	MCPReadOnly        bool
@@ -103,6 +106,9 @@ func LoadConfig() (Config, error) {
 		RedditUserAgent:    getEnv("PIN_OAUTH_REDDIT_USER_AGENT", "pin/1.0"),
 		BlueskyPDS:         strings.TrimRight(getEnv("PIN_BSKY_PDS", "https://bsky.social"), "/"),
 		CacheAltFormats:    envBool("PIN_CACHE_ALT_FORMATS", false),
+		ClaimsAPIEnabled:   envBool("PIN_CLAIMS_API_ENABLED", false),
+		ClaimsAPIToken:     os.Getenv("PIN_CLAIMS_API_TOKEN"),
+		ClaimsAllowPrivate: envBool("PIN_CLAIMS_API_ALLOW_PRIVATE", false),
 		MCPEnabled:         envBool("PIN_MCP_ENABLED", true),
 		MCPToken:           os.Getenv("PIN_MCP_TOKEN"),
 		MCPReadOnly:        envBool("PIN_MCP_READONLY", true),

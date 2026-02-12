@@ -67,3 +67,4 @@ server {
 - When using a reverse proxy with HTTPS, set `PIN_BASE_URL` to the public URL and `PIN_COOKIE_SECURE=true`.
 - If `PIN_BASE_URL` is unset, OAuth callbacks may be incorrect behind a proxy.
 - Ensure `PIN_UPLOADS_DIR` and the database path are writable by the service user.
+- If enabling the claims API, set `PIN_CLAIMS_API_ENABLED=true` and a strong `PIN_CLAIMS_API_TOKEN`.

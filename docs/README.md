@@ -7,6 +7,7 @@
 - [docs/user/backup.md](user/backup.md)
 - [docs/user/themes.md](user/themes.md)
 - [docs/user/endpoints.md](user/endpoints.md)
+- [docs/user/claims-api.md](user/claims-api.md)
 
 ## Consumer docs (Integrating with PIN and PINC, for consumers of identity data)
 - [docs/consumer/integration.md](consumer/integration.md)

@@ -27,6 +27,14 @@ Features are active only when their credentials are set.
 - `PIN_OAUTH_REDDIT_USER_AGENT` (default: `pin/1.0`)
 - `PIN_BSKY_PDS` (default: `https://bsky.social`)
 
+## Claims API (optional)
+- `PIN_CLAIMS_API_ENABLED` (default: `false`) - enable machine claims API endpoints under `/api/claims/*`.
+- `PIN_CLAIMS_API_TOKEN` (default: empty) - required bearer token (or `X-PIN-Claims-Token`) for claims API access; when empty, claims API requests are rejected.
+- `PIN_CLAIMS_API_ALLOW_PRIVATE` (default: `false`) - allow `view=private` responses from claims API.
+
+Use a long random token and rotate it periodically.
+See [claims-api.md](claims-api.md) for endpoint behavior and examples.
+
 ## MCP
 - `PIN_MCP_ENABLED` (default: `true`) - enable or disable the MCP endpoint.
 - `PIN_MCP_TOKEN` (default: empty) - bearer or `X-MCP-Token` auth token.

@@ -44,6 +44,7 @@ func TestBuildPINCUsesSelfProfileImageAndMeta(t *testing.T) {
 
 	env, err := handler.BuildPINC(context.Background(), httptest.NewRequest(http.MethodGet, "/alice", nil), domain.Identity{
 		ID:            10,
+		SubjectID:     "urn:pin:subject:alice-fixed",
 		Handle:        "alice",
 		DisplayName:   "",
 		Email:         " alice@example.com ",
@@ -65,7 +66,7 @@ func TestBuildPINCUsesSelfProfileImageAndMeta(t *testing.T) {
 	if env.Meta.View != "private" {
 		t.Fatalf("expected private view, got %q", env.Meta.View)
 	}
-	if env.Meta.Subject != identity.SubjectForIdentity(domain.Identity{ID: 10, Handle: "alice"}) {
+	if env.Meta.Subject != identity.SubjectForIdentity(domain.Identity{ID: 10, SubjectID: "urn:pin:subject:alice-fixed", Handle: "alice"}) {
 		t.Fatalf("expected subject for identity, got %q", env.Meta.Subject)
 	}
 	if env.Meta.Self != selfURL {

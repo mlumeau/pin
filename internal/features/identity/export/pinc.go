@@ -134,6 +134,8 @@ func (h Handler) BuildPINC(ctx context.Context, r *http.Request, user domain.Ide
 	verifiedDomains := identity.DecodeStringSlice(user.VerifiedDomainsJSON)
 	if len(verifiedDomains) == 0 {
 		verifiedDomains = nil
+	} else {
+		sort.Strings(verifiedDomains)
 	}
 
 	identityPayload := pincIdentity{
@@ -216,22 +218,22 @@ func (h Handler) ServePINCJSON(w http.ResponseWriter, r *http.Request, user doma
 // computePINCRev computes a stable hash over the identity payload.
 func computePINCRev(identityPayload pincIdentity) string {
 	rev := pincIdentityRev{
-		Handle:          identityPayload.Handle,
-		DisplayName:     identityPayload.DisplayName,
-		URL:             identityPayload.URL,
-		UpdatedAt:       identityPayload.UpdatedAt,
-		Email:           identityPayload.Email,
-		Bio:             identityPayload.Bio,
-		Organization:    identityPayload.Organization,
-		JobTitle:        identityPayload.JobTitle,
-		Birthdate:       identityPayload.Birthdate,
-		Languages:       identityPayload.Languages,
-		Phone:           identityPayload.Phone,
-		Address:         identityPayload.Address,
-		Location:        identityPayload.Location,
-		Website:         identityPayload.Website,
-		Pronouns:        identityPayload.Pronouns,
-		Timezone:        identityPayload.Timezone,
+		Handle:       identityPayload.Handle,
+		DisplayName:  identityPayload.DisplayName,
+		URL:          identityPayload.URL,
+		UpdatedAt:    identityPayload.UpdatedAt,
+		Email:        identityPayload.Email,
+		Bio:          identityPayload.Bio,
+		Organization: identityPayload.Organization,
+		JobTitle:     identityPayload.JobTitle,
+		Birthdate:    identityPayload.Birthdate,
+		Languages:    identityPayload.Languages,
+		Phone:        identityPayload.Phone,
+		Address:      identityPayload.Address,
+		Location:     identityPayload.Location,
+		Website:      identityPayload.Website,
+		Pronouns:     identityPayload.Pronouns,
+		Timezone:     identityPayload.Timezone,
 		// Sort maps to keep the hash stable across map iteration order.
 		CustomFields:    sortedPairs(identityPayload.CustomFields),
 		ProfileImage:    identityPayload.ProfileImage,

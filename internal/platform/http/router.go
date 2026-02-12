@@ -5,6 +5,7 @@ import (
 
 	"pin/internal/features/admin"
 	"pin/internal/features/auth"
+	"pin/internal/features/claims"
 	"pin/internal/features/domains"
 	"pin/internal/features/federation"
 	"pin/internal/features/health"
@@ -30,6 +31,11 @@ func Routes(s *pinserver.Server) http.Handler {
 	deps := wiring.NewDeps(s)
 	register("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(cfg.StaticDir))))
 
+	claims.Register(mux, s, deps, claims.Config{
+		Enabled:      cfg.ClaimsAPIEnabled,
+		Token:        cfg.ClaimsAPIToken,
+		AllowPrivate: cfg.ClaimsAllowPrivate,
+	})
 	public.Register(mux, s, deps)
 	federation.Register(mux, s, deps, deps, cfg)
 	health.Register(mux, s, cfg)

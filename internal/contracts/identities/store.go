@@ -10,6 +10,7 @@ import (
 type Repository interface {
 	GetIdentityByID(ctx context.Context, id int) (domain.Identity, error)
 	GetIdentityByHandle(ctx context.Context, handle string) (domain.Identity, error)
+	GetIdentityBySubjectID(ctx context.Context, subjectID string) (domain.Identity, error)
 	GetIdentityByPrivateToken(ctx context.Context, token string) (domain.Identity, error)
 	GetIdentityByUserID(ctx context.Context, userID int) (domain.Identity, error)
 	GetOwnerIdentity(ctx context.Context) (domain.Identity, error)

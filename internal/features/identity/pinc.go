@@ -14,7 +14,10 @@ const PincVersion = "pinc-1"
 
 // SubjectForIdentity returns a stable opaque subject identifier for an identity.
 func SubjectForIdentity(identity domain.Identity) string {
-	input := fmt.Sprintf("pin:%d:%s", identity.ID, strings.ToLower(strings.TrimSpace(identity.Handle)))
+	if subjectID := strings.TrimSpace(identity.SubjectID); subjectID != "" {
+		return subjectID
+	}
+	input := fmt.Sprintf("pin:%d", identity.ID)
 	sum := sha256.Sum256([]byte(input))
 	return "urn:pin:subject:" + base64.RawURLEncoding.EncodeToString(sum[:])
 }

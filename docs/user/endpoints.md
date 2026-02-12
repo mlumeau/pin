@@ -67,5 +67,15 @@ Most of these require a session.
 ## MCP
 - `/mcp` - MCP JSON-RPC endpoint (when enabled)
 
+## Claims API
+- `/api/claims/{subject_id}?view=public|private` - machine claims endpoint (PINC JSON envelope), requires `Authorization: Bearer <PIN_CLAIMS_API_TOKEN>` or `X-PIN-Claims-Token`
+
+Notes:
+- `view` defaults to `public`.
+- `view=private` requires `PIN_CLAIMS_API_ALLOW_PRIVATE=true`.
+- `subject_id` is the stable identity key returned in `meta.subject`.
+- Claims API is disabled by default (`PIN_CLAIMS_API_ENABLED=false`).
+- See [claims-api.md](claims-api.md) for full behavior and examples.
+
 ## Health
 - `/health/images` - image processing diagnostics
