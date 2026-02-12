@@ -70,6 +70,7 @@ Most of these require a session.
 ## Claims API
 - `/api/claims/{subject_id}?view=public|private&scope=...` - machine claims endpoint (PINC JSON envelope)
 - `/api/claims/changes?since=<RFC3339>&limit=<n>&view=public|private` - incremental change feed
+- `/api/claims/interop/{profile}/{subject_id}?view=public|private&scope=...` - protocol projection endpoint (`profile` = `ldap|ad|saml|kerberos`)
 
 Notes:
 - `view` defaults to `public`.
@@ -78,8 +79,11 @@ Notes:
 - `subject_id` is the stable identity key returned in `meta.subject`.
 - Claims API is disabled by default (`PIN_CLAIMS_API_ENABLED=false`).
 - `/api/claims/changes` requires sync access for the authenticated client/token policy.
+- `/api/claims/interop/*` uses the same token/client policy checks as `/api/claims/{subject_id}`.
+- For Kerberos projection, realm is resolved from `?realm=`, then `PIN_CLAIMS_API_KERBEROS_REALM`, then identity/base URL hints.
 - Auth supports `Authorization: Bearer <token>` or `X-PIN-Claims-Token: <token>`.
 - Optional client assertion header: `X-PIN-Claims-Client: <client-name>`.
+- Optional outbound webhook push delivery can be configured; see [claims-api.md](claims-api.md).
 - See [claims-api.md](claims-api.md) for full behavior and examples.
 
 ## Health

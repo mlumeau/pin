@@ -14,5 +14,6 @@ func Register(mux *http.ServeMux, reg transport.Registrar, deps Dependencies, cf
 	handler := NewHandler(cfg, deps)
 	register("/api/claims/changes", http.HandlerFunc(handler.Changes))
 	register("/api/claims/changes/", http.HandlerFunc(handler.Changes))
+	register("/api/claims/interop/", http.HandlerFunc(handler.Interop))
 	register("/api/claims/", http.HandlerFunc(handler.Read))
 }

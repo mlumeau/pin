@@ -25,6 +25,7 @@ type Config struct {
 	AllowPrivate   bool
 	AllowSync      bool
 	ClientsJSON    string
+	KerberosRealm  string
 }
 
 type Dependencies interface {
@@ -300,6 +301,127 @@ func (h Handler) Changes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.deps.AuditOutcome(r.Context(), 0, "claims.sync", "changes", nil, meta)
+}
+
+// Interop returns identity attributes projected for LDAP/AD/SAML/Kerberos consumers.
+func (h Handler) Interop(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !h.cfg.Enabled {
+		http.NotFound(w, r)
+		return
+	}
+	if h.configErr != nil {
+		http.Error(w, "Claims API misconfigured", http.StatusInternalServerError)
+		return
+	}
+	if len(h.clients) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+
+	client, err := h.authorize(r)
+	if err != nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	profile, subjectID, err := interopFromPath(r.URL.Path)
+	if err != nil {
+		http.Error(w, "Invalid interop path", http.StatusBadRequest)
+		return
+	}
+	view, err := parseClaimsView(r.URL.Query().Get("view"))
+	if err != nil {
+		http.Error(w, "Invalid view", http.StatusBadRequest)
+		return
+	}
+	requestedScopes, err := parseScopeInput(r.URL.Query().Get("scope"))
+	if err != nil {
+		http.Error(w, "Invalid scope", http.StatusBadRequest)
+		return
+	}
+	effectiveScopes, err := effectiveClaimScopes(client, requestedScopes)
+	if err != nil {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	isPrivate := view == "private"
+
+	policyMeta := h.auditMeta(client.Name, view, requestedScopes, effectiveScopes)
+	policyMeta["profile"] = profile
+	h.deps.AuditAttempt(r.Context(), 0, "claims.policy", subjectID, policyMeta)
+	if isPrivate && !client.AllowPrivate {
+		policyErr := errors.New("private claims view is disabled")
+		policyMeta["decision"] = "deny"
+		h.deps.AuditOutcome(r.Context(), 0, "claims.policy", subjectID, policyErr, policyMeta)
+		http.Error(w, "Private claims view is disabled", http.StatusForbidden)
+		return
+	}
+	policyMeta["decision"] = "allow"
+	h.deps.AuditOutcome(r.Context(), 0, "claims.policy", subjectID, nil, policyMeta)
+
+	interopMeta := h.auditMeta(client.Name, view, requestedScopes, effectiveScopes)
+	interopMeta["profile"] = profile
+	h.deps.AuditAttempt(r.Context(), 0, "claims.interop", subjectID, interopMeta)
+
+	user, err := h.deps.GetIdentityBySubjectID(r.Context(), subjectID)
+	if err != nil {
+		h.deps.AuditOutcome(r.Context(), 0, "claims.interop", subjectID, err, interopMeta)
+		http.NotFound(w, r)
+		return
+	}
+	visibleUser, customFields := identity.VisibleIdentity(user, isPrivate)
+	selfURL := h.deps.BaseURL(r) + "/api/claims/" + url.PathEscape(subjectID) + "?view=" + url.QueryEscape(view)
+	payload, err := export.NewHandler(claimsSource{deps: h.deps}).BuildPINC(r.Context(), r, visibleUser, customFields, view, selfURL)
+	if err != nil {
+		h.deps.AuditOutcome(r.Context(), 0, "claims.interop", subjectID, err, interopMeta)
+		http.Error(w, "Failed to load claims", http.StatusInternalServerError)
+		return
+	}
+	filtered, err := filterPINCEnvelope(payload, effectiveScopes)
+	if err != nil {
+		h.deps.AuditOutcome(r.Context(), 0, "claims.interop", subjectID, err, interopMeta)
+		http.Error(w, "Failed to load claims", http.StatusInternalServerError)
+		return
+	}
+
+	realm := resolveKerberosRealm(strings.TrimSpace(r.URL.Query().Get("realm")), h.cfg.KerberosRealm, filtered)
+	attributes, resolvedRealm, err := interopAttributes(profile, filtered, realm)
+	if err != nil {
+		h.deps.AuditOutcome(r.Context(), 0, "claims.interop", subjectID, err, interopMeta)
+		http.Error(w, "Invalid interop request", http.StatusBadRequest)
+		return
+	}
+
+	metaPayload, _ := filtered["meta"].(map[string]interface{})
+	subject := mapString(metaPayload, "subject")
+	responseMeta := map[string]interface{}{
+		"source":       "claims_api",
+		"profile":      profile,
+		"subject":      subject,
+		"view":         view,
+		"base_url":     mapString(metaPayload, "base_url"),
+		"self":         mapString(metaPayload, "self"),
+		"generated_at": time.Now().UTC().Format(time.RFC3339),
+	}
+	if profile == "kerberos" && resolvedRealm != "" {
+		responseMeta["realm"] = resolvedRealm
+	}
+	response := map[string]interface{}{
+		"meta":       responseMeta,
+		"attributes": attributes,
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		h.deps.AuditOutcome(r.Context(), 0, "claims.interop", subjectID, err, interopMeta)
+		return
+	}
+	h.deps.AuditOutcome(r.Context(), 0, "claims.interop", subjectID, nil, interopMeta)
 }
 
 // authorize validates the request token against configured credentials.
@@ -710,6 +832,328 @@ func filterPINCEnvelope(payload interface{}, scopes map[string]struct{}) (map[st
 	}
 	envelope["identity"] = filtered
 	return envelope, nil
+}
+
+var knownInteropProfiles = map[string]struct{}{
+	"ldap":     {},
+	"ad":       {},
+	"saml":     {},
+	"kerberos": {},
+}
+
+type interopAttribute struct {
+	Name   string   `json:"name"`
+	Values []string `json:"values"`
+}
+
+// interopFromPath extracts the interop profile and subject ID from /api/claims/interop/{profile}/{subject_id}.
+func interopFromPath(path string) (string, string, error) {
+	path = strings.TrimPrefix(path, "/api/claims/interop/")
+	path = strings.Trim(path, "/")
+	if path == "" {
+		return "", "", errors.New("missing interop path")
+	}
+	parts := strings.SplitN(path, "/", 2)
+	if len(parts) != 2 {
+		return "", "", errors.New("missing subject")
+	}
+	profile := strings.ToLower(strings.TrimSpace(parts[0]))
+	if _, ok := knownInteropProfiles[profile]; !ok {
+		return "", "", errors.New("unknown profile")
+	}
+	subjectID, err := url.PathUnescape(strings.TrimSpace(parts[1]))
+	if err != nil {
+		return "", "", err
+	}
+	subjectID = strings.TrimSpace(subjectID)
+	if subjectID == "" {
+		return "", "", errors.New("missing subject")
+	}
+	return profile, subjectID, nil
+}
+
+// interopAttributes builds a deterministic interop attribute list for a protocol profile.
+func interopAttributes(profile string, envelope map[string]interface{}, kerberosRealm string) ([]interopAttribute, string, error) {
+	meta, _ := envelope["meta"].(map[string]interface{})
+	identityPayload, _ := envelope["identity"].(map[string]interface{})
+
+	subject := mapString(meta, "subject")
+	handle := mapString(identityPayload, "handle")
+	displayName := mapString(identityPayload, "display_name")
+	email := mapString(identityPayload, "email")
+	phone := mapString(identityPayload, "phone")
+	address := mapString(identityPayload, "address")
+	location := mapString(identityPayload, "location")
+	organization := mapString(identityPayload, "organization")
+	jobTitle := mapString(identityPayload, "job_title")
+	language := mapString(identityPayload, "languages")
+	website := mapString(identityPayload, "website")
+	verifiedDomains := mapStringSlice(identityPayload, "verified_domains")
+	linkURLs := linkURLValues(identityPayload)
+
+	attrs := map[string][]string{}
+	switch profile {
+	case "ldap":
+		addInteropValues(attrs, "pinSubject", subject)
+		addInteropValues(attrs, "uid", handle)
+		addInteropValues(attrs, "cn", displayName)
+		addInteropValues(attrs, "displayName", displayName)
+		addInteropValues(attrs, "mail", email)
+		addInteropValues(attrs, "telephoneNumber", phone)
+		addInteropValues(attrs, "streetAddress", address)
+		addInteropValues(attrs, "l", location)
+		addInteropValues(attrs, "o", organization)
+		addInteropValues(attrs, "title", jobTitle)
+		addInteropValues(attrs, "preferredLanguage", language)
+		addInteropValues(attrs, "labeledURI", append([]string{website}, linkURLs...)...)
+		addInteropValues(attrs, "associatedDomain", verifiedDomains...)
+	case "ad":
+		addInteropValues(attrs, "pinSubject", subject)
+		addInteropValues(attrs, "sAMAccountName", handle)
+		addInteropValues(attrs, "displayName", displayName)
+		addInteropValues(attrs, "mail", email)
+		addInteropValues(attrs, "telephoneNumber", phone)
+		addInteropValues(attrs, "streetAddress", address)
+		addInteropValues(attrs, "l", location)
+		addInteropValues(attrs, "company", organization)
+		addInteropValues(attrs, "title", jobTitle)
+		addInteropValues(attrs, "preferredLanguage", language)
+		addInteropValues(attrs, "wWWHomePage", website)
+		if email != "" {
+			addInteropValues(attrs, "proxyAddresses", "SMTP:"+email)
+		}
+		addInteropValues(attrs, "userPrincipalName", chooseUPN(email, handle, verifiedDomains))
+	case "saml":
+		addInteropValues(attrs, "sub", subject)
+		addInteropValues(attrs, "NameID", subject)
+		addInteropValues(attrs, "uid", handle)
+		addInteropValues(attrs, "displayName", displayName)
+		addInteropValues(attrs, "mail", email)
+		addInteropValues(attrs, "telephoneNumber", phone)
+		addInteropValues(attrs, "streetAddress", address)
+		addInteropValues(attrs, "locality", location)
+		addInteropValues(attrs, "organization", organization)
+		addInteropValues(attrs, "title", jobTitle)
+		addInteropValues(attrs, "preferredLanguage", language)
+		addInteropValues(attrs, "website", website)
+		addInteropValues(attrs, "urn:oid:0.9.2342.19200300.100.1.1", handle)
+		addInteropValues(attrs, "urn:oid:2.16.840.1.113730.3.1.241", displayName)
+		addInteropValues(attrs, "urn:oid:0.9.2342.19200300.100.1.3", email)
+		addInteropValues(attrs, "urn:oid:2.5.4.20", phone)
+		addInteropValues(attrs, "urn:oid:2.5.4.9", address)
+		addInteropValues(attrs, "urn:oid:2.5.4.7", location)
+		addInteropValues(attrs, "urn:oid:2.5.4.10", organization)
+		addInteropValues(attrs, "urn:oid:2.5.4.12", jobTitle)
+	case "kerberos":
+		resolvedRealm := kerberosRealm
+		if resolvedRealm == "" {
+			resolvedRealm = resolveKerberosRealm("", "", envelope)
+		}
+		if resolvedRealm == "" {
+			return nil, "", errors.New("kerberos realm not resolvable")
+		}
+		addInteropValues(attrs, "pinSubject", subject)
+		addInteropValues(attrs, "krbRealm", resolvedRealm)
+		addInteropValues(attrs, "krbCanonicalName", handle)
+		if handle != "" {
+			addInteropValues(attrs, "krbPrincipalName", handle+"@"+resolvedRealm)
+			addInteropValues(attrs, "userPrincipalName", handle+"@"+strings.ToLower(resolvedRealm))
+		}
+		addInteropValues(attrs, "mail", email)
+		return flattenInteropAttributes(attrs), resolvedRealm, nil
+	default:
+		return nil, "", errors.New("unsupported profile")
+	}
+
+	return flattenInteropAttributes(attrs), "", nil
+}
+
+// resolveKerberosRealm resolves Kerberos realm using explicit override, config, or identity/base URL hints.
+func resolveKerberosRealm(explicit string, configured string, envelope map[string]interface{}) string {
+	if realm := sanitizeRealm(explicit); realm != "" {
+		return realm
+	}
+	if realm := sanitizeRealm(configured); realm != "" {
+		return realm
+	}
+
+	identityPayload, _ := envelope["identity"].(map[string]interface{})
+	email := mapString(identityPayload, "email")
+	if at := strings.LastIndex(email, "@"); at > 0 && at < len(email)-1 {
+		if realm := sanitizeRealm(email[at+1:]); realm != "" {
+			return realm
+		}
+	}
+	domains := mapStringSlice(identityPayload, "verified_domains")
+	if len(domains) > 0 {
+		if realm := sanitizeRealm(domains[0]); realm != "" {
+			return realm
+		}
+	}
+
+	meta, _ := envelope["meta"].(map[string]interface{})
+	baseURL := strings.TrimSpace(mapString(meta, "base_url"))
+	if baseURL != "" {
+		parsed, err := url.Parse(baseURL)
+		if err == nil {
+			if realm := sanitizeRealm(parsed.Hostname()); realm != "" {
+				return realm
+			}
+		}
+	}
+	return ""
+}
+
+// sanitizeRealm normalizes a Kerberos realm candidate.
+func sanitizeRealm(value string) string {
+	value = strings.TrimSpace(value)
+	value = strings.Trim(value, ".")
+	if value == "" {
+		return ""
+	}
+	return strings.ToUpper(value)
+}
+
+// chooseUPN derives an AD-compatible user principal name.
+func chooseUPN(email string, handle string, verifiedDomains []string) string {
+	if strings.TrimSpace(email) != "" {
+		return strings.TrimSpace(email)
+	}
+	if strings.TrimSpace(handle) == "" {
+		return ""
+	}
+	if len(verifiedDomains) > 0 && strings.TrimSpace(verifiedDomains[0]) != "" {
+		return strings.TrimSpace(handle) + "@" + strings.TrimSpace(verifiedDomains[0])
+	}
+	return ""
+}
+
+// mapString returns a trimmed string value from a generic map.
+func mapString(values map[string]interface{}, key string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	raw, ok := values[key]
+	if !ok {
+		return ""
+	}
+	text, ok := raw.(string)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(text)
+}
+
+// mapStringSlice returns trimmed string values from a []interface{} map entry.
+func mapStringSlice(values map[string]interface{}, key string) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	raw, ok := values[key]
+	if !ok {
+		return nil
+	}
+	list, ok := raw.([]interface{})
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(list))
+	seen := map[string]struct{}{}
+	for _, item := range list {
+		text, ok := item.(string)
+		if !ok {
+			continue
+		}
+		text = strings.TrimSpace(text)
+		if text == "" {
+			continue
+		}
+		if _, exists := seen[text]; exists {
+			continue
+		}
+		seen[text] = struct{}{}
+		out = append(out, text)
+	}
+	return out
+}
+
+// linkURLValues extracts URL strings from identity.links payload entries.
+func linkURLValues(identityPayload map[string]interface{}) []string {
+	raw, ok := identityPayload["links"]
+	if !ok {
+		return nil
+	}
+	entries, ok := raw.([]interface{})
+	if !ok {
+		return nil
+	}
+	out := make([]string, 0, len(entries))
+	seen := map[string]struct{}{}
+	for _, entry := range entries {
+		link, ok := entry.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		urlValue := mapString(link, "url")
+		if urlValue == "" {
+			continue
+		}
+		if _, exists := seen[urlValue]; exists {
+			continue
+		}
+		seen[urlValue] = struct{}{}
+		out = append(out, urlValue)
+	}
+	return out
+}
+
+// addInteropValues appends non-empty unique values to a named attribute.
+func addInteropValues(attrs map[string][]string, name string, values ...string) {
+	name = strings.TrimSpace(name)
+	if name == "" || len(values) == 0 {
+		return
+	}
+	existing := attrs[name]
+	seen := map[string]struct{}{}
+	for _, value := range existing {
+		seen[value] = struct{}{}
+	}
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if _, exists := seen[value]; exists {
+			continue
+		}
+		seen[value] = struct{}{}
+		existing = append(existing, value)
+	}
+	if len(existing) == 0 {
+		return
+	}
+	sort.Strings(existing)
+	attrs[name] = existing
+}
+
+// flattenInteropAttributes converts the map to a sorted attribute list.
+func flattenInteropAttributes(values map[string][]string) []interopAttribute {
+	if len(values) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	out := make([]interopAttribute, 0, len(keys))
+	for _, key := range keys {
+		out = append(out, interopAttribute{
+			Name:   key,
+			Values: values[key],
+		})
+	}
+	return out
 }
 
 type claimsSource struct {

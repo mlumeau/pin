@@ -38,6 +38,7 @@ func Routes(s *pinserver.Server) http.Handler {
 		AllowPrivate:   cfg.ClaimsAllowPrivate,
 		AllowSync:      cfg.ClaimsAllowSync,
 		ClientsJSON:    cfg.ClaimsAPIClientsJSON,
+		KerberosRealm:  cfg.ClaimsAPIKerberosRealm,
 	})
 	public.Register(mux, s, deps)
 	federation.Register(mux, s, deps, deps, cfg)

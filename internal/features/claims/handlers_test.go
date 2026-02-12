@@ -90,6 +90,36 @@ func decodeJSONBody(t *testing.T, body []byte) map[string]interface{} {
 	return payload
 }
 
+func decodeInteropAttributes(t *testing.T, payload map[string]interface{}) map[string][]string {
+	t.Helper()
+	raw, ok := payload["attributes"].([]interface{})
+	if !ok {
+		t.Fatalf("missing interop attributes")
+	}
+	out := map[string][]string{}
+	for _, item := range raw {
+		row, ok := item.(map[string]interface{})
+		if !ok {
+			t.Fatalf("invalid attribute entry")
+		}
+		name, _ := row["name"].(string)
+		if name == "" {
+			continue
+		}
+		valuesRaw, _ := row["values"].([]interface{})
+		values := make([]string, 0, len(valuesRaw))
+		for _, value := range valuesRaw {
+			text, ok := value.(string)
+			if !ok || text == "" {
+				continue
+			}
+			values = append(values, text)
+		}
+		out[name] = values
+	}
+	return out
+}
+
 func TestReadUnauthorized(t *testing.T) {
 	handler := NewHandler(Config{Enabled: true, Token: "secret"}, &claimsDeps{})
 	req := httptest.NewRequest(http.MethodGet, "/api/claims/urn:pin:subject:abc", nil)
@@ -417,5 +447,132 @@ func TestParseClientsRejectsAllowSyncWithoutSyncScope(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatalf("expected parseClients error")
+	}
+}
+
+func TestInteropLDAPReturnsAttributes(t *testing.T) {
+	subjectID := "urn:pin:subject:interop-ldap"
+	deps := &claimsDeps{
+		identities: map[string]domain.Identity{
+			subjectID: {
+				ID:                  9,
+				SubjectID:           subjectID,
+				Handle:              "alice",
+				DisplayName:         "Alice Example",
+				Email:               "alice@example.com",
+				Organization:        "Example Org",
+				Website:             "https://alice.example.com",
+				VerifiedDomainsJSON: `["example.com"]`,
+				LinksJSON:           `[{"label":"home","url":"https://alice.example.com"}]`,
+			},
+		},
+	}
+	handler := NewHandler(Config{Enabled: true, Token: "secret", AllowPrivate: true}, deps)
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/claims/interop/ldap/"+url.PathEscape(subjectID)+"?view=private&scope=profile,email,verified_domains,links",
+		nil,
+	)
+	req.Header.Set("Authorization", "Bearer secret")
+	rec := httptest.NewRecorder()
+	handler.Interop(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+
+	payload := decodeJSONBody(t, rec.Body.Bytes())
+	meta, _ := payload["meta"].(map[string]interface{})
+	if meta["profile"] != "ldap" {
+		t.Fatalf("expected ldap profile, got %#v", meta["profile"])
+	}
+
+	attrs := decodeInteropAttributes(t, payload)
+	if len(attrs["uid"]) == 0 || attrs["uid"][0] != "alice" {
+		t.Fatalf("expected uid=alice, got %#v", attrs["uid"])
+	}
+	if len(attrs["mail"]) == 0 || attrs["mail"][0] != "alice@example.com" {
+		t.Fatalf("expected mail attribute, got %#v", attrs["mail"])
+	}
+	if len(attrs["associatedDomain"]) == 0 || attrs["associatedDomain"][0] != "example.com" {
+		t.Fatalf("expected associatedDomain, got %#v", attrs["associatedDomain"])
+	}
+}
+
+func TestInteropKerberosUsesConfiguredRealm(t *testing.T) {
+	subjectID := "urn:pin:subject:interop-krb"
+	deps := &claimsDeps{
+		identities: map[string]domain.Identity{
+			subjectID: {
+				ID:        10,
+				SubjectID: subjectID,
+				Handle:    "alice",
+			},
+		},
+	}
+	handler := NewHandler(Config{
+		Enabled:       true,
+		Token:         "secret",
+		KerberosRealm: "EXAMPLE.COM",
+	}, deps)
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/claims/interop/kerberos/"+url.PathEscape(subjectID)+"?scope=profile",
+		nil,
+	)
+	req.Header.Set("Authorization", "Bearer secret")
+	rec := httptest.NewRecorder()
+	handler.Interop(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+
+	payload := decodeJSONBody(t, rec.Body.Bytes())
+	meta, _ := payload["meta"].(map[string]interface{})
+	if meta["realm"] != "EXAMPLE.COM" {
+		t.Fatalf("expected realm EXAMPLE.COM, got %#v", meta["realm"])
+	}
+	attrs := decodeInteropAttributes(t, payload)
+	if len(attrs["krbPrincipalName"]) == 0 || attrs["krbPrincipalName"][0] != "alice@EXAMPLE.COM" {
+		t.Fatalf("expected krb principal, got %#v", attrs["krbPrincipalName"])
+	}
+}
+
+func TestInteropUnknownProfileReturns400(t *testing.T) {
+	subjectID := "urn:pin:subject:interop-unknown"
+	handler := NewHandler(Config{Enabled: true, Token: "secret"}, &claimsDeps{
+		identities: map[string]domain.Identity{
+			subjectID: {ID: 11, SubjectID: subjectID, Handle: "alice"},
+		},
+	})
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/claims/interop/unsupported/"+url.PathEscape(subjectID),
+		nil,
+	)
+	req.Header.Set("Authorization", "Bearer secret")
+	rec := httptest.NewRecorder()
+	handler.Interop(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", rec.Code)
+	}
+}
+
+func TestInteropPrivateViewDeniedByPolicy(t *testing.T) {
+	subjectID := "urn:pin:subject:interop-private"
+	handler := NewHandler(Config{Enabled: true, Token: "secret", AllowPrivate: false}, &claimsDeps{
+		identities: map[string]domain.Identity{
+			subjectID: {ID: 12, SubjectID: subjectID, Handle: "alice"},
+		},
+	})
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/claims/interop/ldap/"+url.PathEscape(subjectID)+"?view=private",
+		nil,
+	)
+	req.Header.Set("Authorization", "Bearer secret")
+	rec := httptest.NewRecorder()
+	handler.Interop(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403, got %d", rec.Code)
 	}
 }

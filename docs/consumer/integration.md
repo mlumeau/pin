@@ -55,9 +55,11 @@ Some PIN deployments expose an authenticated machine claims API:
 
 - `GET {BaseURL}/api/claims/{subject_id}?view=public|private&scope=...`
 - `GET {BaseURL}/api/claims/changes?since=<RFC3339>&limit=<n>&view=public|private`
+- `GET {BaseURL}/api/claims/interop/{profile}/{subject_id}?view=public|private&scope=...`
 
 When available, it is useful for backend-to-backend integrations that need
-subject-based lookups, claim-minimizing scope policies, and incremental sync.
+subject-based lookups, claim-minimizing scope policies, incremental sync, and
+protocol-targeted attribute projection (`profile=ldap|ad|saml|kerberos`).
 These endpoints are not part of PINC and should be treated as
 implementation-specific.
 
@@ -66,6 +68,17 @@ Practical pattern for OIDC servers:
 - poll `/api/claims/changes` with a stored `since` cursor
 - fetch scoped claims from `/api/claims/{subject_id}`
 - map `meta.subject` to your OIDC user subject key
+
+Practical pattern for LDAP/AD/SAML/Kerberos bridges:
+
+- consume `/api/claims/changes` (or webhook events) for changed subjects
+- fetch `/api/claims/interop/{profile}/{subject_id}` for the target bridge
+- map returned attributes into your connector, sync job, or assertion pipeline
+
+For profile-specific details, see [enterprise-interop.md](enterprise-interop.md).
+
+If configured by the PIN operator, webhook push can complement polling by
+notifying downstream systems of identity changes in near real-time.
 
 If you operate the PIN instance, see [docs/user/claims-api.md](../user/claims-api.md).
 

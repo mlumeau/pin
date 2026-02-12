@@ -14,6 +14,8 @@ Use this API when an integration (for example, an external OIDC server) needs:
 - policy-controlled claim release per backend client
 - token-protected backend access (instead of private bearer URLs)
 - incremental synchronization (`/api/claims/changes`)
+- optional push-based change delivery via webhooks
+- protocol-focused claim projection for LDAP/AD/SAML/Kerberos adapters
 
 ## Enable the API
 
@@ -47,6 +49,26 @@ Example:
     "allow_private": false,
     "allow_sync": true,
     "expires_at": "2026-12-31T23:59:59Z"
+  }
+]
+```
+
+Optional webhook push configuration:
+
+- `PIN_CLAIMS_API_WEBHOOKS_JSON` with one or more webhook endpoints
+- `PIN_CLAIMS_API_WEBHOOK_TIMEOUT_MS` to tune delivery timeout
+
+Webhook endpoint format:
+
+```json
+[
+  {
+    "name": "idp-sync",
+    "url": "https://idp.example/hooks/pin",
+    "token": "optional-bearer-token",
+    "secret": "optional-hmac-secret",
+    "timeout_ms": 5000,
+    "max_retries": 2
   }
 ]
 ```
@@ -124,6 +146,91 @@ Response shape:
 - `meta.count`, `meta.has_more`
 - `changes[]` entries with `subject`, `handle`, `updated_at`, `self`
 
+### Webhook push delivery
+
+When webhook endpoints are configured, PIN pushes identity change events on
+identity create/update/private-token rotation operations.
+
+Request details:
+
+- `POST` to each configured webhook URL
+- `Content-Type: application/json; charset=utf-8`
+- `X-PIN-Webhook-Event: identity.changed`
+- `X-PIN-Webhook-Subject: <subject_id>`
+- optional `Authorization: Bearer <token>` when `token` is configured
+- optional `X-PIN-Webhook-Signature: sha256=<hex>` when `secret` is configured
+
+Payload shape:
+
+```json
+{
+  "event": "identity.changed",
+  "meta": {
+    "base_url": "https://pin.example",
+    "sent_at": "2026-02-12T15:04:05Z"
+  },
+  "change": {
+    "subject": "urn:pin:subject:abc123",
+    "handle": "alice",
+    "updated_at": "2026-02-12T15:04:05Z",
+    "self": "https://pin.example/api/claims/urn%3Apin%3Asubject%3Aabc123?view=public"
+  }
+}
+```
+
+Delivery behavior:
+
+- asynchronous and non-blocking for user-facing requests
+- retries up to `max_retries` (default `2`) for non-2xx responses or transport errors
+- audited as `claims.webhook.deliver`
+
+### Protocol interop projection
+
+- `GET /api/claims/interop/{profile}/{subject_id}?view=public|private&scope=...`
+
+Path params:
+
+- `profile` is one of `ldap`, `ad`, `saml`, `kerberos`
+- `subject_id` is the immutable subject identifier
+
+Query params:
+
+- `view` optional (`public` default, `private` requires private access)
+- `scope` optional (same semantics as `GET /api/claims/{subject_id}`)
+- `realm` optional (Kerberos only; overrides configured/default realm)
+
+Behavior:
+
+- uses the same auth and claim-release policy controls as the claims read endpoint
+- attributes are generated from the scope-filtered identity payload
+- response is deterministic and protocol-profile specific
+
+Response shape:
+
+```json
+{
+  "meta": {
+    "source": "claims_api",
+    "profile": "ldap",
+    "subject": "urn:pin:subject:abc123",
+    "view": "public",
+    "base_url": "https://pin.example",
+    "self": "https://pin.example/api/claims/urn%3Apin%3Asubject%3Aabc123?view=public",
+    "generated_at": "2026-02-12T15:04:05Z"
+  },
+  "attributes": [
+    { "name": "uid", "values": ["alice"] },
+    { "name": "mail", "values": ["alice@example.com"] }
+  ]
+}
+```
+
+Kerberos realm resolution order:
+
+1. `realm` query param
+2. `PIN_CLAIMS_API_KERBEROS_REALM`
+3. identity/base URL hints (email domain, verified domain, base URL host)
+
 ## Subject IDs
 
 - Each identity has an immutable `subject_id`.
@@ -152,6 +259,16 @@ Changes endpoint:
 - `405` method not allowed
 - `500` API misconfigured or internal sync error
 
+Interop endpoint:
+
+- `200` success
+- `400` invalid interop path/profile (or unresolved Kerberos realm)
+- `401` missing/invalid/expired token
+- `403` disallowed private view or disallowed scopes
+- `404` subject not found (or API disabled / no clients configured)
+- `405` method not allowed
+- `500` API misconfigured or internal read error
+
 ## Audit events
 
 Claims API access writes audit events:
@@ -159,6 +276,7 @@ Claims API access writes audit events:
 - `claims.policy` (read policy decision)
 - `claims.read` (identity read attempt/result)
 - `claims.sync` (changes feed attempt/result)
+- `claims.interop` (protocol projection attempt/result)
 
 ## Examples
 
@@ -181,4 +299,11 @@ Poll change feed:
 ```bash
 curl -H "Authorization: Bearer $PIN_CLAIMS_TOKEN" \
   "https://pin.example/api/claims/changes?since=2026-02-01T00:00:00Z&limit=100"
+```
+
+Project claims for LDAP/AD/SAML/Kerberos:
+
+```bash
+curl -H "Authorization: Bearer $PIN_CLAIMS_TOKEN" \
+  "https://pin.example/api/claims/interop/ldap/urn:pin:subject:abc123?scope=profile,email"
 ```

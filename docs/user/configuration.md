@@ -34,6 +34,9 @@ Features are active only when their credentials are set.
 - `PIN_CLAIMS_API_ALLOW_PRIVATE` (default: `false`) - allow `view=private` responses from claims API.
 - `PIN_CLAIMS_API_ALLOW_SYNC` (default: `false`) - allow `/api/claims/changes` for the default token.
 - `PIN_CLAIMS_API_CLIENTS_JSON` (default: empty) - optional per-client credentials and release policy JSON.
+- `PIN_CLAIMS_API_WEBHOOKS_JSON` (default: empty) - optional outbound webhook endpoints for push delivery of identity changes.
+- `PIN_CLAIMS_API_WEBHOOK_TIMEOUT_MS` (default: `5000`) - default timeout (ms) for webhook HTTP calls.
+- `PIN_CLAIMS_API_KERBEROS_REALM` (default: empty) - optional default Kerberos realm for `/api/claims/interop/kerberos/*` responses.
 
 Claims API requires at least one credential source:
 - default token (`PIN_CLAIMS_API_TOKEN`), or
@@ -56,6 +59,24 @@ Client JSON format:
 
 Use long random tokens and rotate periodically.
 For client entries, `allow_sync` defaults to `false` when omitted.
+Webhook JSON format:
+
+```json
+[
+  {
+    "name": "idp-sync",
+    "url": "https://idp.example/hooks/pin",
+    "token": "optional-bearer-token",
+    "secret": "optional-hmac-secret",
+    "timeout_ms": 5000,
+    "max_retries": 2
+  }
+]
+```
+
+For webhook entries, `max_retries` defaults to `2` when omitted.
+For Kerberos interop, `PIN_CLAIMS_API_KERBEROS_REALM` can be overridden per-request
+with `?realm=<REALM>`.
 See [claims-api.md](claims-api.md) for endpoint behavior and examples.
 
 ## MCP

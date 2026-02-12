@@ -68,3 +68,5 @@ server {
 - If `PIN_BASE_URL` is unset, OAuth callbacks may be incorrect behind a proxy.
 - Ensure `PIN_UPLOADS_DIR` and the database path are writable by the service user.
 - If enabling the claims API, set `PIN_CLAIMS_API_ENABLED=true` and a strong `PIN_CLAIMS_API_TOKEN`.
+- Optional: configure `PIN_CLAIMS_API_WEBHOOKS_JSON` for push delivery of identity changes.
+- Optional: set `PIN_CLAIMS_API_KERBEROS_REALM` if using Kerberos interop projection.

@@ -32,11 +32,28 @@ By default, PIN listens on `127.0.0.1:5000` and stores data in `identity.db` in 
 - Backup/export: see [docs/user/backup.md](docs/user/backup.md).
 - Key endpoints: see [docs/user/endpoints.md](docs/user/endpoints.md).
 - Claims API details: see [docs/user/claims-api.md](docs/user/claims-api.md).
+- Identity/claims authority overview: see [docs/user/identity-claims-authority.md](docs/user/identity-claims-authority.md).
 
 ## Documentation
 
 - Documentation root: [docs/](docs/)
 - [RFC-PINC.md](RFC-PINC.md) (PINC interoperability contract)
+
+## Identity and claims authority (current)
+
+PIN currently provides:
+
+- Stable identity keys via immutable `subject_id` exposed as `meta.subject`.
+- Deterministic canonical exports with revision markers (`meta.rev`).
+- Authenticated claims retrieval by subject (`/api/claims/{subject_id}`).
+- Per-client claim release policy (scopes, private/sync permissions, token expiry).
+- Pull sync primitives (`/api/claims/changes`) plus optional webhook push delivery.
+- Protocol projection adapters for enterprise bridges:
+  `/api/claims/interop/{profile}/{subject_id}` where `profile` is `ldap`, `ad`, `saml`, or `kerberos`.
+- Auditing for policy decisions, reads, sync, and interop projection outcomes.
+
+PIN intentionally keeps token issuance and protocol runtime in your existing IdP
+or directory stack (OIDC/SAML servers, AD/LDAP/Kerberos infrastructure).
 
 ## Technical stack
 
@@ -87,30 +104,11 @@ PIN explicitly does not aim to:
 If a feature does not strengthen identity clarity or portability, it likely does not belong here.
 
 ## Roadmap
-
-PIN's roadmap is centered on one role: being a reliable identity and claims authority that integrates cleanly with existing auth ecosystems (OIDC/SAML servers, AD/LDAP directories, and IGA/provisioning stacks), without becoming a full token-issuing IdP.
-
-### Phase 1: Foundation for ecosystem integration (Completed)
-
-- [x] Add an immutable `subject_id` for each identity (stable across handle changes).
-- [x] Keep canonical identity exports deterministic and revision-friendly (`meta.rev`, timestamps, stable field ordering).
-- [x] Introduce authenticated machine-to-machine claims APIs for backend consumers.
-- [x] Add first-class auditing for claim reads and policy decisions.
-
-### Phase 2: Interop and policy controls (Core implemented)
-
-- [x] Add explicit scope-to-claim mapping and per-client claim release policies.
-- [x] Add incremental change feed primitives for downstream systems (`/api/claims/changes`).
-- [x] Provide reference OIDC sync integration guidance ([docs/consumer/oidc-sync.md](docs/consumer/oidc-sync.md)).
-- [x] Harden service authentication with per-client tokens and optional token expiry.
-- [ ] Add webhook push delivery for changes.
-
-### Phase 3: Enterprise identity ecosystem alignment
-
-- Add SCIM-oriented provisioning interfaces for user lifecycle workflows.
-- Add policy engine integration points for centralized authorization decisions.
-- Expand governance and compliance exports for SIEM/IGA workflows.
-- Evaluate optional compatibility adapters for legacy consumers where needed.
+- [x] Core identity server with profile pages, settings, and machine-readable exports. 
+- [x] Enterprise integration. Authenticated claims API with per-client policies and sync primitives. Protocol projection endpoints for LDAP/AD/SAML/Kerberos interoperability.  
+- [  ] 
+    ...
+- [ ] v1.0: Stability guarantees for identity exports and claims API; focus on reliability and security hardening.
 
 ### Out of scope (for this roadmap)
 
