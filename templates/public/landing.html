@@ -13,14 +13,15 @@
 
         <section class="landing-hero">
             <div class="landing-hero-content">
-                <h1>Identity under your control</h1>
-                <p class="landing-tagline">PIN is a self-hosted identity platform. Own your profile, manage multiple identities, and export your data anywhere&mdash;all with zero external dependencies.</p>
+                <h1>Identity authority under your control</h1>
+                <p class="landing-tagline">PIN is a self-hosted identity server for people and organizations.</p>
+                <p class="landing-tagline">Publish clean profile pages, manage multiple identities, control public/private visibility, and export your data in stable machine-readable formats.</p>
                 <div class="landing-cta-group">
                     <a href="{{ .ProfilePath }}" class="primary">View Profile</a>
                     <a href="/login" class="secondary">Manage Settings</a>
                 </div>
                 <div class="landing-hero-divider">
-                    <p>Trusted by people and teams who need reliable, portable identity infrastructure.</p>
+                    <p>Built for long-term ownership: one canonical identity source for your website, apps, and automations.</p>
                 </div>
             </div>
             <div class="landing-hero-visual">
@@ -50,7 +51,7 @@
             <h2>Why PIN exists</h2>
             <div class="landing-why-text">
                 <p>Identity on the web is fragmented. Your information is scattered across platforms you don't control, locked in proprietary formats, and tied to services that might disappear. <strong>PIN fixes this.</strong></p>
-                <p>We believe identity is foundational infrastructure. Like DNS or email, it should be reliable, portable, and under your control. PIN gives you a canonical source of truth for who you are&mdash;on your own terms.</p>
+                <p>We believe identity is foundational infrastructure. Like DNS or email, it should be reliable, portable, and under your control. PIN gives you a canonical source of truth for identities, while interoperating with external auth infrastructure.</p>
             </div>
         </section>
 
@@ -87,6 +88,10 @@
                 <h3>&#129302; API + MCP Ready</h3>
                 <p>Serve identity data to agents and automations with predictable endpoints and a built-in MCP interface.</p>
             </div>
+            <div class="landing-feature">
+                <h3>&#127970; Enterprise Ready</h3>
+                <p>Run PIN as an identity and claims authority behind existing OIDC/SAML/LDAP/AD/Kerberos stacks with scoped claims and sync-friendly APIs.</p>
+            </div>
         </section>
 
         <section class="landing-exports">
@@ -98,7 +103,6 @@
                 <a href="{{ .ExportBase }}.txt">TXT</a>
                 <a href="{{ .ExportBase }}.vcf">vCard</a>
             </div>
-            <p class="landing-export-info">Use <code>{{ .ExportBase }}</code> as the base URL for programmatic access.</p>
         </section>
 
         {{ if .HasCustomLandingHTML }}
@@ -109,7 +113,7 @@
         {{ end }}
 
         <footer class="landing-footer">
-            <p>PIN: Personal Identity Node &mdash; Keep your identity consistent, portable, and yours.</p>
+            <p>PIN: Personal Identity Node &mdash; Canonical identity and claims authority for modern auth ecosystems.</p>
             <p><a href="{{ .ProfilePath }}">View Profile</a> &bull; <a href="/json">JSON Feed</a> &bull; <a href="/login">Settings</a></p>
         </footer>
     </div>

@@ -9,13 +9,14 @@ import (
 	"time"
 
 	"pin/internal/domain"
+	"pin/internal/platform/core"
 )
 
 // GetIdentityByID returns identity by ID.
 func GetIdentityByID(ctx context.Context, db *sql.DB, id int) (domain.Identity, error) {
 	row := db.QueryRowContext(
 		ctx,
-		`SELECT id, user_id, handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE id = ?`,
+		`SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE id = ?`,
 		id,
 	)
 	return scanIdentity(row)
@@ -25,8 +26,18 @@ func GetIdentityByID(ctx context.Context, db *sql.DB, id int) (domain.Identity, 
 func GetIdentityByHandle(ctx context.Context, db *sql.DB, handle string) (domain.Identity, error) {
 	row := db.QueryRowContext(
 		ctx,
-		`SELECT id, user_id, handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE lower(handle) = lower(?)`,
+		`SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE lower(handle) = lower(?)`,
 		handle,
+	)
+	return scanIdentity(row)
+}
+
+// GetIdentityBySubjectID returns identity by subject ID.
+func GetIdentityBySubjectID(ctx context.Context, db *sql.DB, subjectID string) (domain.Identity, error) {
+	row := db.QueryRowContext(
+		ctx,
+		`SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE subject_id = ?`,
+		strings.TrimSpace(subjectID),
 	)
 	return scanIdentity(row)
 }
@@ -35,7 +46,7 @@ func GetIdentityByHandle(ctx context.Context, db *sql.DB, handle string) (domain
 func GetIdentityByPrivateToken(ctx context.Context, db *sql.DB, token string) (domain.Identity, error) {
 	row := db.QueryRowContext(
 		ctx,
-		`SELECT id, user_id, handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE private_token = ?`,
+		`SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE private_token = ?`,
 		token,
 	)
 	return scanIdentity(row)
@@ -45,7 +56,7 @@ func GetIdentityByPrivateToken(ctx context.Context, db *sql.DB, token string) (d
 func GetIdentityByUserID(ctx context.Context, db *sql.DB, userID int) (domain.Identity, error) {
 	row := db.QueryRowContext(
 		ctx,
-		`SELECT id, user_id, handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE user_id = ?`,
+		`SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(bio,''), COALESCE(organization,''), COALESCE(job_title,''), COALESCE(birthdate,''), COALESCE(languages,''), COALESCE(phone,''), COALESCE(address,''), COALESCE(custom_fields,'{}'), COALESCE(visibility,''), COALESCE(private_token,''), COALESCE(links,'[]'), COALESCE(social_profiles,'[]'), COALESCE(wallets,'{}'), COALESCE(public_keys,'{}'), COALESCE(location,''), COALESCE(website,''), COALESCE(pronouns,''), COALESCE(verified_domains,'[]'), COALESCE(atproto_handle,''), COALESCE(atproto_did,''), COALESCE(timezone,''), profile_picture_id, COALESCE(updated_at,'') FROM identity WHERE user_id = ?`,
 		userID,
 	)
 	return scanIdentity(row)
@@ -55,14 +66,14 @@ func GetIdentityByUserID(ctx context.Context, db *sql.DB, userID int) (domain.Id
 func GetOwnerIdentity(ctx context.Context, db *sql.DB) (domain.Identity, error) {
 	row := db.QueryRowContext(
 		ctx,
-		`SELECT identity.id, identity.user_id, identity.handle, COALESCE(identity.email,''), COALESCE(identity.display_name,''), COALESCE(identity.bio,''), COALESCE(identity.organization,''), COALESCE(identity.job_title,''), COALESCE(identity.birthdate,''), COALESCE(identity.languages,''), COALESCE(identity.phone,''), COALESCE(identity.address,''), COALESCE(identity.custom_fields,'{}'), COALESCE(identity.visibility,''), COALESCE(identity.private_token,''), COALESCE(identity.links,'[]'), COALESCE(identity.social_profiles,'[]'), COALESCE(identity.wallets,'{}'), COALESCE(identity.public_keys,'{}'), COALESCE(identity.location,''), COALESCE(identity.website,''), COALESCE(identity.pronouns,''), COALESCE(identity.verified_domains,'[]'), COALESCE(identity.atproto_handle,''), COALESCE(identity.atproto_did,''), COALESCE(identity.timezone,''), identity.profile_picture_id, COALESCE(identity.updated_at,'') FROM identity JOIN user ON identity.user_id = user.id WHERE user.role = 'owner' ORDER BY identity.id LIMIT 1`,
+		`SELECT identity.id, identity.user_id, COALESCE(identity.subject_id,''), identity.handle, COALESCE(identity.email,''), COALESCE(identity.display_name,''), COALESCE(identity.bio,''), COALESCE(identity.organization,''), COALESCE(identity.job_title,''), COALESCE(identity.birthdate,''), COALESCE(identity.languages,''), COALESCE(identity.phone,''), COALESCE(identity.address,''), COALESCE(identity.custom_fields,'{}'), COALESCE(identity.visibility,''), COALESCE(identity.private_token,''), COALESCE(identity.links,'[]'), COALESCE(identity.social_profiles,'[]'), COALESCE(identity.wallets,'{}'), COALESCE(identity.public_keys,'{}'), COALESCE(identity.location,''), COALESCE(identity.website,''), COALESCE(identity.pronouns,''), COALESCE(identity.verified_domains,'[]'), COALESCE(identity.atproto_handle,''), COALESCE(identity.atproto_did,''), COALESCE(identity.timezone,''), identity.profile_picture_id, COALESCE(identity.updated_at,'') FROM identity JOIN user ON identity.user_id = user.id WHERE user.role = 'owner' ORDER BY identity.id LIMIT 1`,
 	)
 	return scanIdentity(row)
 }
 
 // ListIdentities returns the identities list in the SQLite store.
 func ListIdentities(ctx context.Context, db *sql.DB) ([]domain.Identity, error) {
-	rows, err := db.QueryContext(ctx, "SELECT id, user_id, handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(updated_at,'') FROM identity ORDER BY id")
+	rows, err := db.QueryContext(ctx, "SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(updated_at,'') FROM identity ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +83,7 @@ func ListIdentities(ctx context.Context, db *sql.DB) ([]domain.Identity, error) 
 	for rows.Next() {
 		var identity domain.Identity
 		var updatedAt string
-		if err := rows.Scan(&identity.ID, &identity.UserID, &identity.Handle, &identity.Email, &identity.DisplayName, &updatedAt); err != nil {
+		if err := rows.Scan(&identity.ID, &identity.UserID, &identity.SubjectID, &identity.Handle, &identity.Email, &identity.DisplayName, &updatedAt); err != nil {
 			return nil, err
 		}
 		if parsed, err := time.Parse(time.RFC3339, updatedAt); err == nil {
@@ -120,7 +131,7 @@ func ListIdentitiesPaged(ctx context.Context, db *sql.DB, query, sort, dir strin
 		return nil, 0, err
 	}
 
-	queryStr := fmt.Sprintf("SELECT id, user_id, handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(updated_at,'') FROM identity%s ORDER BY %s %s LIMIT ? OFFSET ?", where, sortKey, sortDir)
+	queryStr := fmt.Sprintf("SELECT id, user_id, COALESCE(subject_id,''), handle, COALESCE(email,''), COALESCE(display_name,''), COALESCE(updated_at,'') FROM identity%s ORDER BY %s %s LIMIT ? OFFSET ?", where, sortKey, sortDir)
 	args = append(args, limit, offset)
 	rows, err := db.QueryContext(ctx, queryStr, args...)
 	if err != nil {
@@ -132,7 +143,7 @@ func ListIdentitiesPaged(ctx context.Context, db *sql.DB, query, sort, dir strin
 	for rows.Next() {
 		var identity domain.Identity
 		var updatedAt string
-		if err := rows.Scan(&identity.ID, &identity.UserID, &identity.Handle, &identity.Email, &identity.DisplayName, &updatedAt); err != nil {
+		if err := rows.Scan(&identity.ID, &identity.UserID, &identity.SubjectID, &identity.Handle, &identity.Email, &identity.DisplayName, &updatedAt); err != nil {
 			return nil, 0, err
 		}
 		if parsed, err := time.Parse(time.RFC3339, updatedAt); err == nil {
@@ -148,11 +159,15 @@ func CreateIdentity(ctx context.Context, db *sql.DB, identity domain.Identity) (
 	if strings.TrimSpace(identity.Handle) == "" {
 		return 0, errors.New("handle is required")
 	}
+	subjectID := strings.TrimSpace(identity.SubjectID)
+	if subjectID == "" {
+		subjectID = "urn:pin:subject:" + core.RandomToken(16)
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	res, err := db.ExecContext(
 		ctx,
-		`INSERT INTO identity (user_id, handle, email, display_name, bio, organization, job_title, birthdate, languages, phone, address, custom_fields, visibility, private_token, links, social_profiles, wallets, public_keys, location, website, pronouns, verified_domains, atproto_handle, atproto_did, timezone, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		identity.UserID, identity.Handle, identity.Email, identity.DisplayName, identity.Bio, identity.Organization, identity.JobTitle, identity.Birthdate, identity.Languages, identity.Phone, identity.Address, identity.CustomFieldsJSON, identity.VisibilityJSON, identity.PrivateToken, identity.LinksJSON, identity.SocialProfilesJSON, identity.WalletsJSON, identity.PublicKeysJSON, identity.Location, identity.Website, identity.Pronouns, identity.VerifiedDomainsJSON, identity.ATProtoHandle, identity.ATProtoDID, identity.Timezone, now,
+		`INSERT INTO identity (user_id, subject_id, handle, email, display_name, bio, organization, job_title, birthdate, languages, phone, address, custom_fields, visibility, private_token, links, social_profiles, wallets, public_keys, location, website, pronouns, verified_domains, atproto_handle, atproto_did, timezone, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		identity.UserID, subjectID, identity.Handle, identity.Email, identity.DisplayName, identity.Bio, identity.Organization, identity.JobTitle, identity.Birthdate, identity.Languages, identity.Phone, identity.Address, identity.CustomFieldsJSON, identity.VisibilityJSON, identity.PrivateToken, identity.LinksJSON, identity.SocialProfilesJSON, identity.WalletsJSON, identity.PublicKeysJSON, identity.Location, identity.Website, identity.Pronouns, identity.VerifiedDomainsJSON, identity.ATProtoHandle, identity.ATProtoDID, identity.Timezone, now,
 	)
 	if err != nil {
 		return 0, err
@@ -211,6 +226,7 @@ func scanIdentity(row *sql.Row) (domain.Identity, error) {
 	if err := row.Scan(
 		&identity.ID,
 		&identity.UserID,
+		&identity.SubjectID,
 		&identity.Handle,
 		&identity.Email,
 		&identity.DisplayName,

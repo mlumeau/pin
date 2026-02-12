@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"pin/internal/domain"
+	"pin/internal/features/profilepicture"
 )
 
 // ProfilePictures.
@@ -44,4 +45,9 @@ func (d Deps) GetProfilePictureFilename(ctx context.Context, identityID int, pic
 // GetProfilePictureAlt returns the profile picture alt by delegating to configured services.
 func (d Deps) GetProfilePictureAlt(ctx context.Context, identityID int, pictureID int64) (string, error) {
 	return d.repos.ProfilePictures.GetProfilePictureAlt(ctx, identityID, pictureID)
+}
+
+// ActiveProfilePictureAlt returns the active profile picture alt text for an identity.
+func (d Deps) ActiveProfilePictureAlt(ctx context.Context, identity domain.Identity) string {
+	return profilepicture.NewService(d).ActiveAlt(ctx, identity)
 }

@@ -16,6 +16,11 @@ func (d Deps) GetIdentityByHandle(ctx context.Context, handle string) (domain.Id
 	return d.repos.Identities.GetIdentityByHandle(ctx, handle)
 }
 
+// GetIdentityBySubjectID returns identity by subject ID.
+func (d Deps) GetIdentityBySubjectID(ctx context.Context, subjectID string) (domain.Identity, error) {
+	return d.repos.Identities.GetIdentityBySubjectID(ctx, subjectID)
+}
+
 // GetIdentityByPrivateToken returns identity by private token.
 func (d Deps) GetIdentityByPrivateToken(ctx context.Context, token string) (domain.Identity, error) {
 	return d.repos.Identities.GetIdentityByPrivateToken(ctx, token)
@@ -43,17 +48,30 @@ func (d Deps) ListIdentitiesPaged(ctx context.Context, query, sort, dir string, 
 
 // CreateIdentity creates identity using the supplied input by delegating to configured services.
 func (d Deps) CreateIdentity(ctx context.Context, identity domain.Identity) (int64, error) {
-	return d.repos.Identities.CreateIdentity(ctx, identity)
+	identityID, err := d.repos.Identities.CreateIdentity(ctx, identity)
+	if err != nil {
+		return 0, err
+	}
+	d.notifyClaimsIdentityChanged(ctx, int(identityID))
+	return identityID, nil
 }
 
 // UpdateIdentity updates identity using the supplied data by delegating to configured services.
 func (d Deps) UpdateIdentity(ctx context.Context, identity domain.Identity) error {
-	return d.repos.Identities.UpdateIdentity(ctx, identity)
+	if err := d.repos.Identities.UpdateIdentity(ctx, identity); err != nil {
+		return err
+	}
+	d.notifyClaimsIdentityChanged(ctx, identity.ID)
+	return nil
 }
 
 // UpdateIdentityPrivateToken updates identity private token using the supplied data by delegating to configured services.
 func (d Deps) UpdateIdentityPrivateToken(ctx context.Context, identityID int, token string) error {
-	return d.repos.Identities.UpdatePrivateToken(ctx, identityID, token)
+	if err := d.repos.Identities.UpdatePrivateToken(ctx, identityID, token); err != nil {
+		return err
+	}
+	d.notifyClaimsIdentityChanged(ctx, identityID)
+	return nil
 }
 
 // CheckHandleCollision checks handle collision and reports whether it matches.
@@ -64,4 +82,15 @@ func (d Deps) CheckHandleCollision(ctx context.Context, handle string, excludeID
 // DeleteIdentity deletes identity by delegating to configured services.
 func (d Deps) DeleteIdentity(ctx context.Context, identityID int) error {
 	return d.repos.Identities.DeleteIdentity(ctx, identityID)
+}
+
+func (d Deps) notifyClaimsIdentityChanged(ctx context.Context, identityID int) {
+	if identityID <= 0 || d.claimsNotifier == nil {
+		return
+	}
+	identity, err := d.repos.Identities.GetIdentityByID(ctx, identityID)
+	if err != nil {
+		return
+	}
+	d.claimsNotifier.NotifyIdentityChanged(identity)
 }

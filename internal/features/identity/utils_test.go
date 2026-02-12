@@ -64,12 +64,21 @@ func TestSanitizeVCardKey(t *testing.T) {
 	}
 }
 
-// TestSubjectForIdentityNormalizesHandle verifies subject for identity normalizes handle behavior.
-func TestSubjectForIdentityNormalizesHandle(t *testing.T) {
-	first := SubjectForIdentity(domain.Identity{ID: 12, Handle: "Alice"})
-	second := SubjectForIdentity(domain.Identity{ID: 12, Handle: " alice "})
+// TestSubjectForIdentityUsesStoredSubject verifies subject for identity uses stored subject behavior.
+func TestSubjectForIdentityUsesStoredSubject(t *testing.T) {
+	first := SubjectForIdentity(domain.Identity{ID: 12, Handle: "Alice", SubjectID: "urn:pin:subject:fixed"})
+	second := SubjectForIdentity(domain.Identity{ID: 12, Handle: "alice", SubjectID: " urn:pin:subject:fixed "})
 	if first != second {
-		t.Fatalf("expected normalized subject, got %q and %q", first, second)
+		t.Fatalf("expected same stored subject, got %q and %q", first, second)
+	}
+}
+
+// TestSubjectForIdentityFallbackIgnoresHandle verifies subject fallback ignores handle behavior.
+func TestSubjectForIdentityFallbackIgnoresHandle(t *testing.T) {
+	first := SubjectForIdentity(domain.Identity{ID: 12, Handle: "Alice"})
+	second := SubjectForIdentity(domain.Identity{ID: 12, Handle: "alice-updated"})
+	if first != second {
+		t.Fatalf("expected stable subject fallback for same ID, got %q and %q", first, second)
 	}
 	third := SubjectForIdentity(domain.Identity{ID: 13, Handle: "alice"})
 	if first == third {

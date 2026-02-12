@@ -16,13 +16,14 @@ For the external contract and protocol details, see [RFC-PINC.md](../../RFC-PINC
 - `internal/platform/wiring` - adapters that bind server + repos to feature dependency interfaces.
 - `internal/platform/storage` - storage helpers (backup/export); concrete repos live in sqlite.
 - `internal/platform/storage/sqlite` - DB init plus repositories grouped by feature (users, identities, invites, domains, profile pictures, passkeys, audit, settings).
-- Feature packages (under `internal/features/`): `public`, `auth`, `admin`, `domains`, `invites`, `passkeys`, `oauth`, `profilepicture`, `mcp`, `identity`, `federation`, `health`, `settings`. Each owns its handlers + service logic; they depend on interfaces from platform layers.
+- Feature packages (under `internal/features/`): `public`, `auth`, `admin`, `domains`, `invites`, `passkeys`, `oauth`, `profilepicture`, `mcp`, `identity`, `claims`, `federation`, `health`, `settings`. Each owns its handlers + service logic; they depend on interfaces from platform layers.
 
 ## Handler/service/repo conventions
 - Clear separation of concerns: handlers only speak HTTP, services own business rules, repositories handle persistence.
 - Handlers: HTTP only. Parse/validate request, call a service, render/redirect/write JSON. No DB access or template plumbing here.
 - Services/use-cases: feature logic, composed from repositories and helpers. Return typed results/errors; no `http` types.
 - Repositories: concrete persistence in `internal/platform/storage/sqlite`. Expose interfaces consumed by services so tests can use fakes.
+- Identity records include an immutable `subject_id`; treat it as stable and avoid recomputing it from mutable fields like `handle`.
 
 ## Wiring and adapters
 - Wiring is explicit in `main.go` (no init-based registration).
@@ -40,6 +41,7 @@ For the external contract and protocol details, see [RFC-PINC.md](../../RFC-PINC
 - Central router in `internal/platform/http` wires static files and feature subrouters. Features register their routes so routes live next to handlers.
 - Security headers and `requireLogin` middleware live in `internal/platform/server`.
 - Setup redirect is feature-specific and lives in `internal/features/public`.
+- The claims API route (`/api/claims/{subject_id}`) is registered by `internal/features/claims`.
 
 ## Templates and assets
 - Group by feature: `templates/public`, `templates/settings`, `templates/auth`, `templates/admin`, `templates/invites`, `templates/passkeys`, etc.

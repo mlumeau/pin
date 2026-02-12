@@ -88,6 +88,11 @@ func (r repos) GetIdentityByHandle(ctx context.Context, handle string) (domain.I
 	return GetIdentityByHandle(ctx, r.db, handle)
 }
 
+// GetIdentityBySubjectID returns identity by subject ID.
+func (r repos) GetIdentityBySubjectID(ctx context.Context, subjectID string) (domain.Identity, error) {
+	return GetIdentityBySubjectID(ctx, r.db, subjectID)
+}
+
 // GetIdentityByPrivateToken returns identity by private token.
 func (r repos) GetIdentityByPrivateToken(ctx context.Context, token string) (domain.Identity, error) {
 	return GetIdentityByPrivateToken(ctx, r.db, token)

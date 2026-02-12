@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -73,14 +74,15 @@ func (h Handler) Build(ctx context.Context, r *http.Request, user domain.Identit
 	publicKeys := identity.DecodeStringMap(user.PublicKeysJSON)
 	verifiedDomains := identity.DecodeStringSlice(user.VerifiedDomainsJSON)
 	customFields = identity.StripEmptyMap(customFields)
-	customList := []identityField{}
-	for key, value := range customFields {
-		if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-			continue
-		}
-		customList = append(customList, identityField{Key: key, Value: value})
+	keys := sortedNonEmptyMapKeys(customFields)
+	customList := make([]identityField, 0, len(keys))
+	for _, key := range keys {
+		customList = append(customList, identityField{
+			Key:   key,
+			Value: strings.TrimSpace(customFields[key]),
+		})
 	}
-	if len(customFields) == 0 {
+	if len(customList) == 0 {
 		customFields = nil
 		customList = nil
 	}
@@ -200,14 +202,7 @@ func (h Handler) IdentityTXT(w http.ResponseWriter, r *http.Request) {
 	if identityExport.Phone != "" {
 		lines = append(lines, "phone: "+identityExport.Phone)
 	}
-	if len(identityExport.CustomFields) > 0 {
-		for key, value := range identityExport.CustomFields {
-			if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-				continue
-			}
-			lines = append(lines, "custom."+strings.ToLower(key)+": "+value)
-		}
-	}
+	lines = appendPrefixedMapLines(lines, "custom.", identityExport.CustomFields)
 	if identityExport.Location != "" {
 		lines = append(lines, "location: "+identityExport.Location)
 	}
@@ -220,30 +215,9 @@ func (h Handler) IdentityTXT(w http.ResponseWriter, r *http.Request) {
 	if identityExport.Timezone != "" {
 		lines = append(lines, "timezone: "+identityExport.Timezone)
 	}
-	if len(identityExport.Wallets) > 0 {
-		for key, value := range identityExport.Wallets {
-			if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-				continue
-			}
-			lines = append(lines, "wallet."+strings.ToLower(key)+": "+value)
-		}
-	}
-	if len(identityExport.PublicKeys) > 0 {
-		for key, value := range identityExport.PublicKeys {
-			if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-				continue
-			}
-			lines = append(lines, "key."+strings.ToLower(key)+": "+value)
-		}
-	}
-	if len(identityExport.Domains) > 0 {
-		for _, domain := range identityExport.Domains {
-			if strings.TrimSpace(domain) == "" {
-				continue
-			}
-			lines = append(lines, "verified_domain: "+domain)
-		}
-	}
+	lines = appendPrefixedMapLines(lines, "wallet.", identityExport.Wallets)
+	lines = appendPrefixedMapLines(lines, "key.", identityExport.PublicKeys)
+	lines = appendPrefixedSliceLines(lines, "verified_domain: ", identityExport.Domains)
 	if identityExport.ATProtoHandle != "" {
 		lines = append(lines, "atproto_handle: "+identityExport.ATProtoHandle)
 	}
@@ -319,14 +293,7 @@ func (h Handler) IdentityVCF(w http.ResponseWriter, r *http.Request) {
 	if identityExport.Languages != "" {
 		lines = append(lines, "LANG:"+identity.EscapeVCard(identityExport.Languages))
 	}
-	if len(identityExport.CustomFields) > 0 {
-		for key, value := range identityExport.CustomFields {
-			if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-				continue
-			}
-			lines = append(lines, "X-"+identity.SanitizeVCardKey(key)+":"+identity.EscapeVCard(value))
-		}
-	}
+	lines = appendVCardCustomFields(lines, identityExport.CustomFields)
 	lines = append(lines, "END:VCARD")
 	_, _ = w.Write([]byte(strings.Join(lines, "\r\n")))
 }
@@ -378,14 +345,7 @@ func (h Handler) ServeIdentity(w http.ResponseWriter, r *http.Request, user doma
 		if identityExport.Phone != "" {
 			lines = append(lines, "phone: "+identityExport.Phone)
 		}
-		if len(identityExport.CustomFields) > 0 {
-			for key, value := range identityExport.CustomFields {
-				if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-					continue
-				}
-				lines = append(lines, "custom."+strings.ToLower(key)+": "+value)
-			}
-		}
+		lines = appendPrefixedMapLines(lines, "custom.", identityExport.CustomFields)
 		if identityExport.Location != "" {
 			lines = append(lines, "location: "+identityExport.Location)
 		}
@@ -398,30 +358,9 @@ func (h Handler) ServeIdentity(w http.ResponseWriter, r *http.Request, user doma
 		if identityExport.Timezone != "" {
 			lines = append(lines, "timezone: "+identityExport.Timezone)
 		}
-		if len(identityExport.Wallets) > 0 {
-			for key, value := range identityExport.Wallets {
-				if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-					continue
-				}
-				lines = append(lines, "wallet."+strings.ToLower(key)+": "+value)
-			}
-		}
-		if len(identityExport.PublicKeys) > 0 {
-			for key, value := range identityExport.PublicKeys {
-				if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-					continue
-				}
-				lines = append(lines, "key."+strings.ToLower(key)+": "+value)
-			}
-		}
-		if len(identityExport.Domains) > 0 {
-			for _, domain := range identityExport.Domains {
-				if strings.TrimSpace(domain) == "" {
-					continue
-				}
-				lines = append(lines, "verified_domain: "+domain)
-			}
-		}
+		lines = appendPrefixedMapLines(lines, "wallet.", identityExport.Wallets)
+		lines = appendPrefixedMapLines(lines, "key.", identityExport.PublicKeys)
+		lines = appendPrefixedSliceLines(lines, "verified_domain: ", identityExport.Domains)
 		if identityExport.ATProtoHandle != "" {
 			lines = append(lines, "atproto_handle: "+identityExport.ATProtoHandle)
 		}
@@ -483,14 +422,7 @@ func (h Handler) ServeIdentity(w http.ResponseWriter, r *http.Request, user doma
 		if identityExport.Languages != "" {
 			lines = append(lines, "LANG:"+identity.EscapeVCard(identityExport.Languages))
 		}
-		if len(identityExport.CustomFields) > 0 {
-			for key, value := range identityExport.CustomFields {
-				if strings.TrimSpace(key) == "" || strings.TrimSpace(value) == "" {
-					continue
-				}
-				lines = append(lines, "X-"+identity.SanitizeVCardKey(key)+":"+identity.EscapeVCard(value))
-			}
-		}
+		lines = appendVCardCustomFields(lines, identityExport.CustomFields)
 		lines = append(lines, "END:VCARD")
 		_, _ = w.Write([]byte(strings.Join(lines, "\r\n")))
 		return nil
@@ -498,4 +430,55 @@ func (h Handler) ServeIdentity(w http.ResponseWriter, r *http.Request, user doma
 		http.NotFound(w, r)
 		return nil
 	}
+}
+
+// sortedNonEmptyMapKeys returns sorted keys with non-empty values.
+func sortedNonEmptyMapKeys(values map[string]string) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(values))
+	for key, value := range values {
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if key == "" || value == "" {
+			continue
+		}
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// appendPrefixedMapLines appends sorted key/value lines to plain text export payloads.
+func appendPrefixedMapLines(lines []string, prefix string, values map[string]string) []string {
+	for _, key := range sortedNonEmptyMapKeys(values) {
+		lines = append(lines, prefix+strings.ToLower(key)+": "+strings.TrimSpace(values[key]))
+	}
+	return lines
+}
+
+// appendPrefixedSliceLines appends sorted non-empty values with a fixed line prefix.
+func appendPrefixedSliceLines(lines []string, prefix string, values []string) []string {
+	nonEmpty := make([]string, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		nonEmpty = append(nonEmpty, value)
+	}
+	sort.Strings(nonEmpty)
+	for _, value := range nonEmpty {
+		lines = append(lines, prefix+value)
+	}
+	return lines
+}
+
+// appendVCardCustomFields appends deterministic custom field lines to VCard exports.
+func appendVCardCustomFields(lines []string, values map[string]string) []string {
+	for _, key := range sortedNonEmptyMapKeys(values) {
+		lines = append(lines, "X-"+identity.SanitizeVCardKey(key)+":"+identity.EscapeVCard(strings.TrimSpace(values[key])))
+	}
+	return lines
 }

@@ -1,6 +1,6 @@
 # PIN
 
-PIN stands for Personal Identity Node. It is a lightweight, self-hosted identity server written in Go and designed to be the authoritative source of one or multiple people and organizations on the web. It exposes clean profile pages, multi-profile management in settings, and machine-readable identity exports intended for humans, bots, and agents.
+PIN stands for Personal Identity Node. It is a lightweight, self-hosted identity server written in Go and designed to be the authoritative source of one or multiple people and organizations on the web. It exposes clean profile pages, multi-profile management in settings, machine-readable identity exports for humans, bots, and agents, and an authenticated claims API for backend consumers.
 
 PIN implements the [PINC (Personal Identity Node Contract)](RFC-PINC.md) interoperability specification also defined as part of this project. In short:
 - PIN is the server and product.
@@ -31,11 +31,29 @@ By default, PIN listens on `127.0.0.1:5000` and stores data in `identity.db` in 
 - Configuration: all settings are configured through environment variables. See [docs/user/configuration.md](docs/user/configuration.md).
 - Backup/export: see [docs/user/backup.md](docs/user/backup.md).
 - Key endpoints: see [docs/user/endpoints.md](docs/user/endpoints.md).
+- Claims API details: see [docs/user/claims-api.md](docs/user/claims-api.md).
+- Identity/claims authority overview: see [docs/user/identity-claims-authority.md](docs/user/identity-claims-authority.md).
 
 ## Documentation
 
 - Documentation root: [docs/](docs/)
 - [RFC-PINC.md](RFC-PINC.md) (PINC interoperability contract)
+
+## Identity and claims authority (current)
+
+PIN currently provides:
+
+- Stable identity keys via immutable `subject_id` exposed as `meta.subject`.
+- Deterministic canonical exports with revision markers (`meta.rev`).
+- Authenticated claims retrieval by subject (`/api/claims/{subject_id}`).
+- Per-client claim release policy (scopes, private/sync permissions, token expiry).
+- Pull sync primitives (`/api/claims/changes`) plus optional webhook push delivery.
+- Protocol projection adapters for enterprise bridges:
+  `/api/claims/interop/{profile}/{subject_id}` where `profile` is `ldap`, `ad`, `saml`, or `kerberos`.
+- Auditing for policy decisions, reads, sync, and interop projection outcomes.
+
+PIN intentionally keeps token issuance and protocol runtime in your existing IdP
+or directory stack (OIDC/SAML servers, AD/LDAP/Kerberos infrastructure).
 
 ## Technical stack
 
@@ -46,7 +64,7 @@ By default, PIN listens on `127.0.0.1:5000` and stores data in `identity.db` in 
 
 ## Architecture
 
-The codebase uses a feature-first layout with small platform layers. Routes and handlers live with their feature (public, auth, admin, domains, invites, passkeys, OAuth, profile pictures, MCP, identity, federation, health, settings), while shared concerns sit under `internal/config`, `internal/domain`, `internal/platform/http`, `internal/platform/server`, `internal/platform/storage/sqlite`, `internal/platform/media`, and `internal/platform/core`. See [docs/contributor/architecture.md](docs/contributor/architecture.md) for conventions.
+The codebase uses a feature-first layout with small platform layers. Routes and handlers live with their feature (public, auth, admin, domains, invites, passkeys, OAuth, profile pictures, MCP, identity, claims, federation, health, settings), while shared concerns sit under `internal/config`, `internal/domain`, `internal/platform/http`, `internal/platform/server`, `internal/platform/storage/sqlite`, `internal/platform/media`, and `internal/platform/core`. See [docs/contributor/architecture.md](docs/contributor/architecture.md) for conventions.
 
 ## Philosophy
 
@@ -86,6 +104,17 @@ PIN explicitly does not aim to:
 If a feature does not strengthen identity clarity or portability, it likely does not belong here.
 
 ## Roadmap
+- [x] Core identity server with profile pages, settings, and machine-readable exports. 
+- [x] Enterprise integration. Authenticated claims API with per-client policies and sync primitives. Protocol projection endpoints for LDAP/AD/SAML/Kerberos interoperability.  
+- [  ] 
+    ...
+- [ ] v1.0: Stability guarantees for identity exports and claims API; focus on reliability and security hardening.
+
+### Out of scope (for this roadmap)
+
+- Building a full native OIDC authorization server (`/authorize`, `/token`, `id_token` issuance).
+- Replacing AD/LDAP/Kerberos as enterprise authentication infrastructure.
+- Becoming a general-purpose social/content platform.
 
 ## License
 
