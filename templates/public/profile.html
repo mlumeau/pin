@@ -64,8 +64,15 @@
                 <div class="section">
                     <h2>Links</h2>
                     <ul class="links">
-                        {{ range .Links }}
-                        <li><a href="{{ .URL }}" rel="me" target="_blank"><span>{{ .Label }}</span><span>></span></a></li>
+                        {{ range $index, $link := .Links }}
+                        <li class="profile-link-item">
+                            <div class="profile-link-row">
+                                <a href="{{ $link.URL }}" rel="me" target="_blank"><span>{{ $link.Label }}</span><span>></span></a>
+                                <button type="button" class="icon-button qr-toggle" data-qr-value="{{ $link.URL }}" data-qr-label="{{ $link.Label }}" aria-label="Show QR code for {{ $link.Label }}">
+                                    <span class="icon icon-qr" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </li>
                         {{ end }}
                     </ul>
                 </div>
@@ -75,12 +82,17 @@
                 <div class="section">
                     <h2>Social profiles</h2>
                     <ul class="links">
-                        {{ range .SocialProfiles }}
-                        <li>
-                            <a href="{{ .URL }}" rel="me" target="_blank">
-                                <span>{{ .Label }}</span>
-                                {{ if .Verified }}<span class="badge">verified</span>{{ else }}<span>></span>{{ end }}
-                            </a>
+                        {{ range $index, $social := .SocialProfiles }}
+                        <li class="profile-link-item">
+                            <div class="profile-link-row">
+                                <a href="{{ $social.URL }}" rel="me" target="_blank">
+                                    <span>{{ $social.Label }}</span>
+                                    {{ if $social.Verified }}<span class="badge">verified</span>{{ else }}<span>></span>{{ end }}
+                                </a>
+                                <button type="button" class="icon-button qr-toggle" data-qr-value="{{ $social.URL }}" data-qr-label="{{ $social.Label }}" aria-label="Show QR code for {{ $social.Label }}">
+                                    <span class="icon icon-qr" aria-hidden="true"></span>
+                                </button>
+                            </div>
                         </li>
                         {{ end }}
                     </ul>
@@ -111,9 +123,20 @@
                 {{ if .Wallets }}
                 <div class="section">
                     <h2>Wallets</h2>
-                    <div class="two-col">
-                        {{ range .Wallets }}
-                        <p class="meta"><strong>{{ .Label | toUpper }}</strong><br>{{ .Address }}</p>
+                    <div class="wallet-pill-grid">
+                        {{ range $index, $wallet := .Wallets }}
+                        <div class="wallet-pill-card">
+                            <span class="wallet-pill-label">{{ $wallet.Label | toUpper }}</span>
+                            <span class="copy-pill copy-pill-actions marquee wallet-pill-value">
+                                <span class="copy-pill-text" id="wallet-value-{{ $index }}">{{ $wallet.Address }}</span>
+                                <button type="button" class="icon-button copy-button" data-copy-target="wallet-value-{{ $index }}" data-copy-feedback="Copied" aria-label="Copy wallet address">
+                                    <span class="icon icon-copy" aria-hidden="true"></span>
+                                </button>
+                                <button type="button" class="icon-button qr-toggle" data-qr-value="{{ $wallet.Address }}" data-qr-label="{{ $wallet.Label | toUpper }} wallet" aria-label="Show QR code for {{ $wallet.Label }} wallet">
+                                    <span class="icon icon-qr" aria-hidden="true"></span>
+                                </button>
+                            </span>
+                        </div>
                         {{ end }}
                     </div>
                 </div>
@@ -122,11 +145,19 @@
                 {{ if .PublicKeys }}
                 <div class="section">
                     <h2>Public keys</h2>
-                    <ul class="links">
-                        {{ range .PublicKeys }}
-                        <li><a href="#" onclick="return false;"><span>{{ .Algorithm }}</span><span>{{ .Key }}</span></a></li>
+                    <div class="key-pill-list">
+                        {{ range $index, $key := .PublicKeys }}
+                        <div class="key-pill-card">
+                            <span class="key-pill-label">{{ $key.Algorithm }}</span>
+                            <span class="copy-pill copy-pill-actions marquee key-pill-value">
+                                <span class="copy-pill-text" id="key-value-{{ $index }}">{{ $key.Key }}</span>
+                                <button type="button" class="icon-button copy-button" data-copy-target="key-value-{{ $index }}" data-copy-feedback="Copied" aria-label="Copy public key">
+                                    <span class="icon icon-copy" aria-hidden="true"></span>
+                                </button>
+                            </span>
+                        </div>
                         {{ end }}
-                    </ul>
+                    </div>
                 </div>
                 {{ end }}
 
@@ -153,8 +184,25 @@
         </div>
         {{ end }}
     </div>
+    <div class="profile-qr-modal" id="profile-item-qr-modal" aria-hidden="true">
+        <div class="profile-qr-backdrop" data-qr-close="true"></div>
+        <div class="profile-qr-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-item-qr-title">
+            <div class="profile-qr-header">
+                <h3 id="profile-item-qr-title">QR code</h3>
+                <button type="button" class="ghost" data-qr-close="true">Close</button>
+            </div>
+            <p class="meta profile-qr-meta" id="profile-item-qr-meta"></p>
+            <div class="profile-qr-body">
+                <span class="profile-qr-card" id="profile-item-qr-card" data-qr="">
+                    <img class="qr profile-qr-image" src="" alt="QR code">
+                </span>
+            </div>
+        </div>
+    </div>
+    <script src="/static/js/settings-copy.js"></script>
     <script src="/static/js/qrcode.min.js"></script>
     <script src="/static/js/qr.js"></script>
+    <script src="/static/js/profile-qr.js"></script>
     <script>
         (function () {
             const button = document.querySelector('.profile-picture-flip');

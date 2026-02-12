@@ -18,6 +18,7 @@
             <option value="DOT" {{ if eq $select "DOT" }}selected{{ end }}>DOT</option>
             <option value="OTHER" {{ if eq $select "OTHER" }}selected{{ end }}>Other</option>
         </select>
+        <input type="text" class="wallet-label-input" name="wallet_label" placeholder="Custom symbol (e.g. XMR)" value="{{ .Label | toUpper }}" {{ if isKnownWallet .Label }}hidden{{ end }} aria-label="Custom wallet symbol">
     </div>
     <div>
         <label for="wallet_address">Address</label>

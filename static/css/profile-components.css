@@ -1,0 +1,147 @@
+.wallet-pill-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+}
+
+.key-pill-list {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.wallet-pill-card {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.key-pill-card {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.wallet-pill-label,
+.key-pill-label {
+    width: fit-content;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.wallet-pill-value {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.key-pill-value {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.wallet-pill-value .copy-pill-text,
+.key-pill-value .copy-pill-text {
+    font-family: var(--mono);
+}
+
+.profile-link-item {
+    min-width: 0;
+    display: grid;
+    gap: 0.55rem;
+}
+
+.profile-link-row {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.profile-link-row > a {
+    min-width: 0;
+}
+
+.profile-qr-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 180;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.profile-qr-modal.is-open {
+    display: flex;
+}
+
+.profile-qr-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.profile-qr-dialog {
+    position: relative;
+    width: min(420px, 92vw);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-surface);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    padding: 1rem;
+}
+
+.profile-qr-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.profile-qr-header h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.profile-qr-meta {
+    margin: 0.75rem 0;
+    text-align: center;
+}
+
+.profile-qr-body {
+    padding: 1rem;
+    display: flex;
+    justify-content: center;
+}
+
+.profile-qr-card {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border-radius: var(--radius-surface);
+    border: 1px solid var(--border);
+    background: #fff;
+}
+
+.profile-qr-image {
+    width: 208px;
+    height: 208px;
+    background: #fff;
+}
+
+body.profile-qr-open {
+    overflow: hidden;
+}
